@@ -1,6 +1,7 @@
 package workers
 
 import (
+	"crypto/sha1"
 	"fmt"
 	"html"
 	"io/fs"
@@ -53,69 +54,85 @@ func substDotenv(code, src string, env map[string]string, errs *[]string) string
 // re-renderizam quando um @evento muda o estado
 func runtimeJS(names, blocks, exprs, binds []string) string {
 	var b strings.Builder
-	b.WriteString(`function __pierrotEsc(v) {
+	// cada seção só é emitida quando a página usa: página só com @evento
+	// ganha um __pierrotUpdate mínimo (os handlers inline chamam ele sempre)
+	if len(blocks) > 0 {
+		b.WriteString(`function __pierrotEsc(v) {
 	return String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 var __pierrotBlocks = [
 `)
-	for _, code := range blocks {
-		fmt.Fprintf(&b, "function () {\n%s\n},\n", code)
+		for _, code := range blocks {
+			fmt.Fprintf(&b, "function () {\n%s\n},\n", code)
+		}
+		b.WriteString("];\n")
 	}
-	b.WriteString("];\nvar __pierrotExprs = [\n")
-	for _, e := range exprs {
-		fmt.Fprintf(&b, "function () { return (%s); },\n", e)
+	if len(exprs) > 0 {
+		b.WriteString("var __pierrotExprs = [\n")
+		for _, e := range exprs {
+			fmt.Fprintf(&b, "function () { return (%s); },\n", e)
+		}
+		b.WriteString("];\n")
 	}
-	b.WriteString("];\nvar __pierrotBindVals = [\n")
-	for _, e := range binds {
-		fmt.Fprintf(&b, "function () { return (%s); },\n", e)
+	if len(binds) > 0 {
+		b.WriteString("var __pierrotBindVals = [\n")
+		for _, e := range binds {
+			fmt.Fprintf(&b, "function () { return (%s); },\n", e)
+		}
+		b.WriteString("];\n")
 	}
-	b.WriteString("];\nfunction __pierrotUpdate() {\n\tconst state = {\n")
-	for _, n := range names {
-		fmt.Fprintf(&b, "\t\t%q: typeof %s === \"undefined\" ? \"\" : %s,\n", n, n, n)
-	}
-	b.WriteString(`	};
+	b.WriteString("function __pierrotUpdate() {\n")
+	if len(names) > 0 {
+		b.WriteString("\tconst state = {\n")
+		for _, n := range names {
+			fmt.Fprintf(&b, "\t\t%q: typeof %s === \"undefined\" ? \"\" : %s,\n", n, n, n)
+		}
+		b.WriteString(`	};
 	document.querySelectorAll("[data-bind]").forEach(function (el) {
 		el.textContent = state[el.getAttribute("data-bind")];
 	});
-	__pierrotBlocks.forEach(function (fn, i) {
+`)
+	}
+	if len(blocks) > 0 {
+		b.WriteString(`	__pierrotBlocks.forEach(function (fn, i) {
 		document.querySelectorAll('[data-pierrot-block="' + i + '"]').forEach(function (el) {
 			try { el.innerHTML = fn(); } catch (e) { console.error("pierrot: bloco " + i + ":", e); }
 		});
 	});
-	__pierrotExprs.forEach(function (fn, i) {
+`)
+	}
+	if len(exprs) > 0 {
+		b.WriteString(`	__pierrotExprs.forEach(function (fn, i) {
 		document.querySelectorAll('[data-pierrot-expr="' + i + '"]').forEach(function (el) {
 			try { el.textContent = fn(); } catch (e) { console.error("pierrot: {expr} " + i + ":", e); }
 		});
 	});
-	__pierrotBindVals.forEach(function (fn, i) {
+`)
+	}
+	if len(binds) > 0 {
+		b.WriteString(`	__pierrotBindVals.forEach(function (fn, i) {
 		document.querySelectorAll('[data-pierrot-bindval="' + i + '"]').forEach(function (el) {
 			if (el === document.activeElement) return;
 			try { var v = fn(); el.value = v == null ? "" : v; } catch (e) {}
 		});
 	});
-}
-__pierrotUpdate();
 `)
+	}
+	b.WriteString("}\n__pierrotUpdate();\n")
 	return b.String()
 }
 
-// preludeJS define os helpers `get`, `client` e `time` disponíveis no
-// <script> das páginas. Roda antes dos scripts da página, então pode ser
-// usado em declaração de topo.
+// getJS, clientJS e timeJS definem os helpers `get`, `client` e `time`
+// disponíveis no <script> das páginas. Rodam antes dos scripts da página,
+// então podem ser usados em declaração de topo. Cada um só entra no bundle
+// quando o código da página o referencia (ver renderPage).
 // get.Path(n): n-ésimo segmento do pathname, 1-based ("/about/team": 1 = "about",
 // 2 = "team"); fora do range devolve ""
 // get.Status(): status HTTP da página como string ("200", "404"...), vindo do
 // __pierrotStatus injetado pelo renderPage
 // get.Dotenv("NOME"): resolvido no servidor (substDotenv) — não existe em
 // runtime; o bundle já sai com o valor literal
-// client.Redirect(url): navega para a url; .newTab() abre em nova aba em vez
-// de navegar (a navegação é agendada num setTimeout(0) para o .newTab poder
-// cancelá-la na mesma chamada síncrona)
-// time.Sleep(n).sec(): Promise que resolve após n segundos (msec/sec/min/hr/
-// day/week/month/year); depois que o código após o await roda, dispara
-// __pierrotUpdate para os bindings refletirem o estado novo. O compilador
-// injeta o await (ver compiler.MakeSleepAsync)
-const preludeJS = `var get = {
+const getJS = `var get = {
 	Path: function (n) {
 		var p = location.pathname.split("/").filter(Boolean);
 		return n >= 1 && n <= p.length ? p[n - 1] : "";
@@ -124,7 +141,12 @@ const preludeJS = `var get = {
 		return String(typeof __pierrotStatus === "undefined" ? 200 : __pierrotStatus);
 	},
 };
-var client = {
+`
+
+// client.Redirect(url): navega para a url; .newTab() abre em nova aba em vez
+// de navegar (a navegação é agendada num setTimeout(0) para o .newTab poder
+// cancelá-la na mesma chamada síncrona)
+const clientJS = `var client = {
 	Redirect: function (url) {
 		var t = setTimeout(function () { location.assign(url); }, 0);
 		return {
@@ -135,7 +157,13 @@ var client = {
 		};
 	},
 };
-var time = {
+`
+
+// time.Sleep(n).sec(): Promise que resolve após n segundos (msec/sec/min/hr/
+// day/week/month/year); depois que o código após o await roda, dispara
+// __pierrotUpdate para os bindings refletirem o estado novo. O compilador
+// injeta o await (ver compiler.MakeSleepAsync)
+const timeJS = `var time = {
 	Sleep: function (n) {
 		var wait = function (ms) {
 			return new Promise(function (done) {
@@ -448,6 +476,38 @@ func (rc *renderCtx) href(dir, rel string) string {
 	return "/" + filepath.ToSlash(r)
 }
 
+// collectScript lê o .ts/.js apontado por spec (relativo a dir), resolve
+// export/import de nível de módulo (compiler.ProcessTSChunk) e adiciona o
+// chunk — e, antes dele, os chunks de tudo que ele importar de outro
+// .ts/.js do projeto — a rc.scripts. Tudo cai no mesmo escopo global (script
+// clássico, sem module/IIFE), então ordem de declaração importa:
+// dependência sempre entra antes de quem depende dela. Marca visto ANTES de
+// recursar para não travar num import circular. src é o arquivo que fez o
+// import, só para a mensagem de "não encontrado"
+func (rc *renderCtx) collectScript(dir, spec, src string) {
+	path := filepath.Join(dir, spec)
+	if rc.seen[path] {
+		return
+	}
+	rc.seen[path] = true
+	data, err := os.ReadFile(path)
+	if err != nil {
+		log.Printf("script %s: %v", spec, err)
+		rc.errs = append(rc.errs, fmt.Sprintf("script %q importado em %s: arquivo não encontrado", spec, src))
+		return
+	}
+	rel := rc.rel(path)
+	code, imports, errs := compiler.ProcessTSChunk(string(data))
+	for _, e := range errs {
+		rc.errs = append(rc.errs, fmt.Sprintf("%s: %s", rel, e))
+	}
+	childDir := filepath.Dir(path)
+	for _, imp := range imports {
+		rc.collectScript(childDir, imp, rel)
+	}
+	rc.scripts = append(rc.scripts, chunk{name: rel, code: code})
+}
+
 // render expande um componente: coleta css/scripts/meta, parseia o template
 // em árvore e substitui as instâncias dos componentes importados pelos nós
 // deles (recursivo). src é o arquivo de origem, usado nas mensagens de erro
@@ -459,20 +519,10 @@ func (rc *renderCtx) render(c *readers.Component, dir, src string) []compiler.No
 			rc.styles = append(rc.styles, href)
 		}
 	}
-	// import "./x.ts" inclui o conteúdo do arquivo no bundle da página
+	// import "./x.ts" inclui o conteúdo do arquivo no bundle da página,
+	// puxando recursivamente o que esse arquivo importar de outro .ts/.js
 	for _, s := range c.Scripts {
-		path := filepath.Join(dir, s)
-		if rc.seen[path] {
-			continue
-		}
-		rc.seen[path] = true
-		data, err := os.ReadFile(path)
-		if err != nil {
-			log.Printf("script %s: %v", s, err)
-			rc.errs = append(rc.errs, fmt.Sprintf("script %q importado em %s: arquivo não encontrado", s, src))
-			continue
-		}
-		rc.scripts = append(rc.scripts, chunk{name: rc.rel(path), code: string(data)})
+		rc.collectScript(dir, s, src)
 	}
 	maps.Copy(rc.meta, c.Meta)
 	if c.Script != "" {
@@ -509,13 +559,14 @@ func (rc *renderCtx) render(c *readers.Component, dir, src string) []compiler.No
 
 // renderPage monta o HTML final: main.pierrot (layout, se existir) envolve a
 // página via <Slot />; set.X("...") da página sobrescreve o do layout.
-// dev=true injeta overlay de erros + live reload e linka cada css separado;
-// dev=false (build) minifica conforme settings, linka um único
-// /<página>/bundle.css e qualquer erro vira fatal. status é o HTTP status da
-// página (200 para páginas normais, 404 para a de set.Fallback), exposto ao
-// script via get.Status(). Retorna também os hrefs de css na ordem, para o
-// build gerar o bundle
-func renderPage(p *readers.Project, page string, comp *readers.Component, dev bool, status int) (string, []string, error) {
+// dev=true injeta overlay de erros + live reload, linka cada css separado e
+// mantém o script inline; dev=false (build) minifica HTML/CSS/JS conforme
+// settings, purga css não usado, e css/js viram arquivos /p.<hash>.css|js
+// nomeados pelo conteúdo (css < 1KB vai inline no head). status é o HTTP
+// status da página (200 para páginas normais, 404 para a de set.Fallback),
+// exposto ao script via get.Status(). Retorna também os assets (nome ->
+// conteúdo) que o build precisa gravar no dist
+func renderPage(p *readers.Project, page string, comp *readers.Component, dev bool, status int) (string, map[string][]byte, error) {
 	rc := &renderCtx{
 		root: p.Src,
 		seen: map[string]bool{},
@@ -582,11 +633,50 @@ func renderPage(p *readers.Project, page string, comp *readers.Component, dev bo
 		return "", nil, fmt.Errorf("%s", strings.Join(rc.errs, "\n  "))
 	}
 
+	// script emitido com base no que a página usa: página estática não
+	// carrega JS nenhum; get/client/time entram um a um conforme o código
+	// referencia; runtime de bindings só quando há reatividade no template
+	hasJS := js.Len() > 0
+	needRuntime := ct.NeedsRuntime() || strings.Contains(js.String(), "__pierrotUpdate")
+	usesGet := hasJS && compiler.HasWord(js.String(), "get.")
+	var script strings.Builder
+	if hasJS {
+		if usesGet {
+			script.WriteString(getJS)
+		}
+		if compiler.HasWord(js.String(), "client.") {
+			script.WriteString(clientJS)
+		}
+		if compiler.HasWord(js.String(), "time.Sleep(") {
+			script.WriteString(timeJS)
+		}
+		script.WriteString(js.String())
+	}
+	if needRuntime {
+		script.WriteString(runtimeJS(ct.BindNames, ct.Blocks, ct.Exprs, ct.Binds))
+	}
+
+	// build: o bundle inteiro (prelude + runtime inclusos) passa uma vez pelo
+	// esbuild; com sourcemap inline por chunk a passada final os destruiria,
+	// então fica só a minificação por chunk
+	finalJS := script.String()
+	if !dev && p.Minify && !p.Sourcemap && finalJS != "" {
+		res := api.Transform(finalJS, api.TransformOptions{
+			Loader:           api.LoaderJS,
+			MinifyWhitespace: true,
+			MinifySyntax:     true,
+		})
+		if len(res.Errors) == 0 {
+			finalJS = string(res.Code)
+		}
+	}
+
+	assets := map[string][]byte{}
+
 	charset := rc.meta["Charset"]
 	if charset == "" {
 		charset = "UTF-8"
 	}
-
 	var head strings.Builder
 	fmt.Fprintf(&head, "<meta charset=%q>\n", charset)
 	if t, ok := rc.meta["Title"]; ok {
@@ -603,8 +693,25 @@ func renderPage(p *readers.Project, page string, comp *readers.Component, dev bo
 			fmt.Fprintf(&head, "<link rel=\"stylesheet\" href=%q>\n", href)
 		}
 	} else if len(rc.styles) > 0 {
-		// build: um único css por página, gerado pelo worker de build
-		fmt.Fprintf(&head, "<link rel=\"stylesheet\" href=%q>\n", "/"+page+"/bundle.css")
+		// build: um único css por página; purge tira regras de classes que
+		// não aparecem nem no HTML nem no JS; css minúsculo vai inline
+		// (a request custa mais que o conteúdo)
+		css, err := bundleCSS(p.Src, rc.styles)
+		if err != nil {
+			return "", nil, err
+		}
+		if p.PurgeCSS {
+			css = []byte(compiler.PurgeCSS(string(css), body+finalJS))
+		}
+		switch {
+		case len(css) == 0:
+		case len(css) < 1024:
+			fmt.Fprintf(&head, "<style>%s</style>\n", css)
+		default:
+			name := assetName(css, ".css")
+			assets[name] = css
+			fmt.Fprintf(&head, "<link rel=\"stylesheet\" href=%q>\n", "/"+name)
+		}
 	}
 
 	overlay := ""
@@ -612,29 +719,28 @@ func renderPage(p *readers.Project, page string, comp *readers.Component, dev bo
 		overlay = overlayHTML(rc.errs)
 	}
 
-	// script emitido com base no que a página usa: página estática não
-	// carrega JS nenhum; prelude/get/client/time só quando há código de
-	// script; runtime de bindings só quando há reatividade no template
-	hasJS := js.Len() > 0
-	needRuntime := ct.NeedsRuntime() || strings.Contains(js.String(), "__pierrotUpdate")
-	var script strings.Builder
-	if dev || hasJS || needRuntime {
-		script.WriteString("<script>\n")
-		if hasJS {
-			fmt.Fprintf(&script, "var __pierrotStatus = %d;\n", status)
-			script.WriteString(preludeJS)
-			script.WriteString(js.String())
+	// __pierrotStatus fica inline no HTML, fora do bundle: o 404.html
+	// compartilha o bundle.js da página de fallback mas tem status próprio
+	statusVar := ""
+	if usesGet {
+		statusVar = fmt.Sprintf("var __pierrotStatus = %d;\n", status)
+	}
+	var tag string
+	switch {
+	case dev:
+		tag = "<script>\n" + statusVar + script.String() + reloadJS + "</script>"
+	case finalJS != "":
+		// build: js num arquivo nomeado pelo hash do conteúdo — páginas com
+		// o mesmo js (ex.: só o do layout) dividem arquivo e cache
+		name := assetName([]byte(finalJS), ".js")
+		assets[name] = []byte(finalJS)
+		if statusVar != "" {
+			tag = "<script>" + statusVar + "</script>\n"
 		}
-		if needRuntime {
-			script.WriteString(runtimeJS(ct.BindNames, ct.Blocks, ct.Exprs, ct.Binds))
-		}
-		if dev {
-			script.WriteString(reloadJS)
-		}
-		script.WriteString("</script>")
+		tag += fmt.Sprintf("<script src=%q></script>", "/"+name)
 	}
 
-	return fmt.Sprintf(`<!DOCTYPE html>
+	html := fmt.Sprintf(`<!DOCTYPE html>
 <html>
 <head>
 %s</head>
@@ -643,5 +749,16 @@ func renderPage(p *readers.Project, page string, comp *readers.Component, dev bo
 %s
 %s
 </body>
-</html>`, head.String(), body, overlay, script.String()), rc.styles, nil
+</html>`, head.String(), body, overlay, tag)
+	if !dev && p.Minify {
+		html = compiler.MinifyHTML(html)
+	}
+	return html, assets, nil
+}
+
+// assetName nomeia o bundle pelo hash do conteúdo: bytes iguais viram o
+// mesmo arquivo (e o mesmo cache) no site inteiro
+func assetName(data []byte, ext string) string {
+	sum := sha1.Sum(data)
+	return fmt.Sprintf("p.%x%s", sum[:4], ext)
 }

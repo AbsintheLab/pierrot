@@ -40,6 +40,26 @@ func TestReplaceDotenvNonLiteralSpaced(t *testing.T) {
 	}
 }
 
+func TestHasWord(t *testing.T) {
+	cases := []struct {
+		code, target string
+		want         bool
+	}{
+		{`get.Status()`, "get.", true},
+		{`const w = widget.foo;`, "get.", false},
+		{`x = client.Redirect(u)`, "client.", true},
+		{`myclient.Redirect(u)`, "client.", false},
+		{`await time.Sleep(1).sec()`, "time.Sleep(", true},
+		{`xtime.Sleep(1)`, "time.Sleep(", false},
+		{`sem nada`, "get.", false},
+	}
+	for _, c := range cases {
+		if got := HasWord(c.code, c.target); got != c.want {
+			t.Errorf("HasWord(%q, %q) = %v, want %v", c.code, c.target, got, c.want)
+		}
+	}
+}
+
 func TestMakeSleepAsync(t *testing.T) {
 	out := MakeSleepAsync("function foo() { time.Sleep(2).sec(); }")
 	want := "async function foo() { await time.Sleep(2).sec(); }"

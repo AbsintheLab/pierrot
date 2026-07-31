@@ -22,7 +22,8 @@ const ConfJson = `{
     "build": {
         "outDir": "../build",
         "minify": true,
-        "sourcemap": false
+        "sourcemap": false,
+        "purgeCss": true
     },
     "public": {
         "path": "../public",

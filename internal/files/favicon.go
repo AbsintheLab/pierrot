@@ -1,43 +1,7 @@
 package files
 
-import (
-	"bytes"
-	"encoding/binary"
-)
-
-// Favicon monta um favicon.ico 16x16 32bpp na paleta da marca: quadrado âmbar
-// com borda escura. Gerado em código para o scaffold não depender de binário
-// embutido no repositório.
-//
-// Formato ICO: ICONDIR + ICONDIRENTRY + DIB (BITMAPINFOHEADER com altura
-// dobrada, pixels BGRA de baixo para cima, máscara AND zerada = tudo opaco)
-// essa parte foi gerada com Inteligencia Artificial, talvez precise de ajustes manuais.
-func Favicon() []byte {
-	const n = 16
-	var px bytes.Buffer
-	for y := n - 1; y >= 0; y-- { // bottom-up
-		for x := range n {
-			if x < 2 || x >= n-2 || y < 2 || y >= n-2 {
-				px.Write([]byte{0x10, 0x14, 0x1A, 0xFF}) // #1A1410 em BGRA
-			} else {
-				px.Write([]byte{0x00, 0xB3, 0xFF, 0xFF}) // #FFB300 em BGRA
-			}
-		}
-	}
-	andMask := make([]byte, n*4)
-
-	dibSize := uint32(40 + px.Len() + len(andMask))
-
-	var b bytes.Buffer
-	le := binary.LittleEndian
-	binary.Write(&b, le, [3]uint16{0, 1, 1})
-	b.Write([]byte{n, n, 0, 0})
-	binary.Write(&b, le, [2]uint16{1, 32})
-	binary.Write(&b, le, [2]uint32{dibSize, 22})
-	binary.Write(&b, le, [3]uint32{40, n, n * 2})
-	binary.Write(&b, le, [2]uint16{1, 32})
-	binary.Write(&b, le, [6]uint32{0, 0, 0, 0, 0, 0})
-	b.Write(px.Bytes())
-	b.Write(andMask)
-	return b.Bytes()
+func Favicon() string {
+	return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 32 32">
+	<image width="32" height="32" xlink:href="data:image/png;base64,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"/>
+</svg>`
 }

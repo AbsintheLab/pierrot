@@ -24,6 +24,7 @@ type Settings struct {
 		OutDir    string `json:"outDir"`
 		Minify    *bool  `json:"minify"`
 		Sourcemap bool   `json:"sourcemap"`
+		PurgeCss  *bool  `json:"purgeCss"`
 	} `json:"build"`
 }
 
@@ -38,6 +39,7 @@ type Project struct {
 	OutDir    string
 	Minify    bool
 	Sourcemap bool
+	PurgeCSS  bool // remove do css regras de classes não usadas no build
 	Dotenv    string            // vazio = desabilitado
 	Env       map[string]string // variáveis do .env (nil = dotenv desabilitado)
 }
@@ -63,10 +65,11 @@ func LoadProject(root string) (*Project, error) {
 	}
 
 	p := &Project{
-		Root:   root,
-		Entry:  resolve(root, entry),
-		Port:   3000,
-		Minify: true,
+		Root:     root,
+		Entry:    resolve(root, entry),
+		Port:     3000,
+		Minify:   true,
+		PurgeCSS: true,
 	}
 	p.Src = filepath.Dir(p.Entry)
 
@@ -80,6 +83,9 @@ func LoadProject(root string) (*Project, error) {
 	p.OutDir = resolve(p.Src, out)
 	if s.Build.Minify != nil {
 		p.Minify = *s.Build.Minify
+	}
+	if s.Build.PurgeCss != nil {
+		p.PurgeCSS = *s.Build.PurgeCss
 	}
 	p.Sourcemap = s.Build.Sourcemap
 	if s.Dotenv.Enabled && s.Dotenv.Path != "" {

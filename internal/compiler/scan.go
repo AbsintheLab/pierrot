@@ -119,6 +119,13 @@ func replaceWordPrefixed(code, target, prefix, repl string) string {
 	return b.String()
 }
 
+// HasWord informa se target aparece em code com fronteira de palavra, para
+// detectar uso real de um helper (get./client./time.Sleep) sem casar sufixo
+// de outro nome (widget. não é get.)
+func HasWord(code, target string) bool {
+	return indexWord(code, target) >= 0
+}
+
 // indexWord acha target com fronteira de palavra antes (e depois, quando o
 // target termina em char de palavra)
 func indexWord(code, target string) int {

@@ -64,7 +64,7 @@ func Build(cmd *cobra.Command, args []string) {
 			failed = true
 			continue
 		}
-		html, styles, err := renderPage(p, page, comp, false, 200)
+		html, assets, err := renderPage(p, page, comp, false, 200)
 		if err != nil {
 			log.Printf("FALHA /%s:\n  %v", page, err)
 			failed = true
@@ -77,15 +77,10 @@ func Build(cmd *cobra.Command, args []string) {
 		if err := os.WriteFile(out, []byte(html), 0o644); err != nil {
 			log.Fatal(err)
 		}
-		// globals.css + css da página + css de componentes -> um bundle só
-		if len(styles) > 0 {
-			css, err := bundleCSS(p.Src, styles)
-			if err != nil {
-				log.Printf("FALHA /%s: %v", page, err)
-				failed = true
-				continue
-			}
-			if err := os.WriteFile(filepath.Join(dist, page, "bundle.css"), css, 0o644); err != nil {
+		// bundles de css/js da página, nomeados por hash do conteúdo: páginas
+		// iguais reescrevem o mesmo arquivo, deduplicando sozinhas
+		for name, data := range assets {
+			if err := os.WriteFile(filepath.Join(dist, name), data, 0o644); err != nil {
 				log.Fatal(err)
 			}
 		}
@@ -102,7 +97,9 @@ func Build(cmd *cobra.Command, args []string) {
 	}
 
 	// página de set.Fallback re-renderizada com status 404 vira o 404.html da
-	// raiz (convenção dos hosts estáticos), com get.Status() devolvendo "404"
+	// raiz (convenção dos hosts estáticos), com get.Status() devolvendo "404".
+	// Os bundles dela já foram gravados no loop acima (mesmos hashes); o
+	// 404.html só referencia, com __pierrotStatus próprio inline
 	if fb, ok := fallbackPage(p); ok {
 		comp, err := readers.ParsePierrot(filepath.Join(pagesDir, fb, "index.pierrot"))
 		if err != nil {
@@ -119,8 +116,9 @@ func Build(cmd *cobra.Command, args []string) {
 	}
 
 	// arquivo de set.Robots vira o /robots.txt da raiz
-	if path, ok := robotsPath(p); ok {
-		if data, err := os.ReadFile(path); err != nil {
+	robotsSrc, hasRobots := robotsPath(p)
+	if hasRobots {
+		if data, err := os.ReadFile(robotsSrc); err != nil {
 			log.Printf("robots.txt: %v", err)
 		} else if err := os.WriteFile(filepath.Join(dist, "robots.txt"), data, 0o644); err != nil {
 			log.Fatal(err)
@@ -129,7 +127,7 @@ func Build(cmd *cobra.Command, args []string) {
 		}
 	}
 
-	copyAssets(p.Src, dist)
+	copyAssets(p.Src, dist, robotsSrc)
 
 	if failed {
 		log.Fatal("build falhou")
@@ -163,8 +161,10 @@ func bundleCSS(root string, hrefs []string) ([]byte, error) {
 
 // copyAssets copia para dist/ tudo que a página servida referencia por URL
 // (css, imagens, fontes...), preservando a estrutura de pastas. Fontes do
-// framework (.pierrot, .ts) já foram compiladas para dentro do HTML
-func copyAssets(root, dist string) {
+// framework (.pierrot, .ts) já foram compiladas para dentro do HTML. skip é
+// um arquivo fonte a ignorar (ex.: o robots.txt, que já vira /robots.txt via
+// robotsPath — copiar de novo aqui duplicaria o arquivo em dist/assets/)
+func copyAssets(root, dist, skip string) {
 	filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return nil
@@ -175,7 +175,7 @@ func copyAssets(root, dist string) {
 			}
 			return nil
 		}
-		if d.Name() == "settings.pierrot.json" {
+		if d.Name() == "settings.pierrot.json" || (skip != "" && p == skip) {
 			return nil
 		}
 		switch filepath.Ext(p) {
