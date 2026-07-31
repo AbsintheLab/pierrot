@@ -117,6 +117,96 @@ function provideCompletionItems(document, position) {
     });
 }
 
+/**
+ * Troca cada caractere de text[start:end) por espaço, preservando \n e \r
+ * (quebra de linha intacta = linha/coluna do resultado batem 1:1 com o
+ * original). Usado pros documentos virtuais: mascarar em vez de recortar
+ * evita qualquer tradução de posição entre o .pierrot real e o documento
+ * virtual — a resposta do language service nativo já serve direto.
+ */
+function maskSpan(text, start, end) {
+    let out = "";
+    for (let i = start; i < end; i++) {
+        const c = text[i];
+        out += c === "\n" || c === "\r" ? c : " ";
+    }
+    return out;
+}
+
+/**
+ * Documento virtual TypeScript: mantém o conteúdo de cada <script>...</script>
+ * intacto, mascara o resto (tags incluídas). O que sobra fora do script é só
+ * template/HTML — não é TS válido, mascarar evita erro de parse contaminando
+ * o autocomplete do bloco real.
+ */
+function maskOutsideScript(text) {
+    const ranges = findScriptRanges(text);
+    let out = "";
+    let last = 0;
+    for (const [start, end] of ranges) {
+        out += maskSpan(text, last, start);
+        out += text.slice(start, end);
+        last = end;
+    }
+    out += maskSpan(text, last, text.length);
+    return out;
+}
+
+/**
+ * Documento virtual HTML: mantém tudo, mascara só o conteúdo interno de
+ * <script>...</script> (as tags <script>/</script> continuam, HTML entende
+ * elas). Evita o serviço de HTML tropeçar em TypeScript solto no meio do
+ * template.
+ */
+function maskScriptContents(text) {
+    const ranges = findScriptRanges(text);
+    let out = text;
+    for (let i = ranges.length - 1; i >= 0; i--) {
+        const [start, end] = ranges[i];
+        out = out.slice(0, start) + maskSpan(text, start, end) + out.slice(end);
+    }
+    return out;
+}
+
+/**
+ * Delega autocomplete pro language service nativo do VS Code (typescript ou
+ * html) via um documento virtual em memória. Como o texto mascarado preserva
+ * o layout de linha/coluna do documento real 1:1, a mesma `position` vale
+ * pros dois lados — nenhuma tradução de offset necessária.
+ */
+async function delegateCompletion(text, position, language) {
+    const masked = language === "typescript" ? maskOutsideScript(text) : maskScriptContents(text);
+    const virtualDoc = await vscode.workspace.openTextDocument({ content: masked, language });
+    const list = await vscode.commands.executeCommand(
+        "vscode.executeCompletionItemProvider",
+        virtualDoc.uri,
+        position
+    );
+    return list ? list.items : [];
+}
+
+// autocomplete de TypeScript de verdade (do typescript-language-features
+// nativo) dentro de <script>...</script>
+function provideScriptCompletions(document, position) {
+    const text = document.getText();
+    const offset = document.offsetAt(position);
+    if (!isInScript(text, offset)) {
+        return undefined;
+    }
+    return delegateCompletion(text, position, "typescript");
+}
+
+// autocomplete de HTML de verdade (do html-language-features nativo) no
+// template — tag, atributo, etc. Fora do <script>
+function provideTemplateCompletions(document, position) {
+    const text = document.getText();
+    const offset = document.offsetAt(position);
+    if (isInScript(text, offset)) {
+        return undefined;
+    }
+    return delegateCompletion(text, position, "html");
+}
+
 function activate(context) {
     diagnostics = vscode.languages.createDiagnosticCollection("pierrot");
     context.subscriptions.push(diagnostics);
@@ -126,6 +216,16 @@ function activate(context) {
             "pierrot",
             { provideCompletionItems },
             "<"
+        ),
+        vscode.languages.registerCompletionItemProvider(
+            "pierrot",
+            { provideCompletionItems: provideScriptCompletions },
+            ".", "\"", "'", "`", "/", "@", "<"
+        ),
+        vscode.languages.registerCompletionItemProvider(
+            "pierrot",
+            { provideCompletionItems: provideTemplateCompletions },
+            "<", " ", "\"", "'", "=", "/"
         )
     );
 
@@ -150,4 +250,12 @@ function activate(context) {
 
 function deactivate() {}
 
-module.exports = { activate, deactivate, findUnusedImports, findScriptRanges, isInScript };
+module.exports = {
+    activate,
+    deactivate,
+    findUnusedImports,
+    findScriptRanges,
+    isInScript,
+    maskOutsideScript,
+    maskScriptContents,
+};

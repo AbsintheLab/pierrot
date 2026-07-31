@@ -105,7 +105,8 @@ Lives at the project root. Controls name, entry, port, dotenv and the build.
     "build": {
         "outDir": "../build",
         "minify": true,
-        "sourcemap": false
+        "sourcemap": false,
+        "purgeCss": true
     }
 }
 ```
@@ -121,8 +122,9 @@ Lives at the project root. Controls name, entry, port, dotenv and the build.
 | `dotenv.enabled` | `false` | enables `get.Dotenv(...)` |
 | `dotenv.path` | — | `.env` path, relative to `src` |
 | `build.outDir` | `./dist` | build output folder, relative to `src` |
-| `build.minify` | `true` | minify CSS and JS |
-| `build.sourcemap` | `false` | inline sourcemap in the build's JS |
+| `build.minify` | `true` | minify HTML, CSS and JS |
+| `build.sourcemap` | `false` | inline sourcemap in the build's JS (skips the final whole-bundle minify pass) |
+| `build.purgeCss` | `true` | drop CSS rules whose classes appear neither in the page HTML nor in its JS. Turn off if you build class names by string concatenation in JS |
 
 > **Path resolution:** `app.entry` is relative to the `settings.pierrot.json`
 > folder. All other paths (`outDir`, `dotenv.path`) are relative to the entry's

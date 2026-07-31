@@ -34,7 +34,13 @@ Module.prototype.require = function(id) {
 
 const assert = require("node:assert");
 const test = require("node:test");
-const { findUnusedImports, findScriptRanges, isInScript } = require("./extension.js");
+const {
+    findUnusedImports,
+    findScriptRanges,
+    isInScript,
+    maskOutsideScript,
+    maskScriptContents,
+} = require("./extension.js");
 
 test("detecta import de componente nao usado", () => {
     const text = 'import { Home } from "./pages/home/index.pierrot";\n<p>oi</p>\n';
@@ -84,4 +90,38 @@ test("isInScript false no template", () => {
 
 test("isInScript false sem nenhum script no documento", () => {
     assert.strictEqual(isInScript("<p>oi</p>", 3), false);
+});
+
+test("maskOutsideScript mantem o script intacto e mascara o resto", () => {
+    const text = "<p>oi</p>\n<script>\nlet x = 1;\n</script>\n<p>tchau</p>";
+    const out = maskOutsideScript(text);
+    assert.strictEqual(out.length, text.length);
+    assert.ok(out.includes("let x = 1;"));
+    assert.ok(!out.includes("<p>"));
+    assert.ok(!out.includes("<script>"));
+});
+
+test("maskOutsideScript preserva quebra de linha (posicao 1:1)", () => {
+    const text = "<p>oi</p>\n<script>\nlet x = 1;\n</script>\n<p>tchau</p>";
+    const out = maskOutsideScript(text);
+    assert.strictEqual(out.split("\n").length, text.split("\n").length);
+});
+
+test("maskScriptContents mascara so o conteudo do script, mantem as tags e o resto", () => {
+    const text = "<p>oi</p>\n<script>\nlet x = 1;\n</script>\n<p>tchau</p>";
+    const out = maskScriptContents(text);
+    assert.strictEqual(out.length, text.length);
+    assert.ok(out.includes("<p>oi</p>"));
+    assert.ok(out.includes("<script>"));
+    assert.ok(out.includes("</script>"));
+    assert.ok(!out.includes("let x = 1;"));
+});
+
+test("maskScriptContents com multiplos blocos de script", () => {
+    const text = "<script>a();</script><p>x</p><script>b();</script>";
+    const out = maskScriptContents(text);
+    assert.strictEqual(out.length, text.length);
+    assert.ok(!out.includes("a();"));
+    assert.ok(!out.includes("b();"));
+    assert.ok(out.includes("<p>x</p>"));
 });

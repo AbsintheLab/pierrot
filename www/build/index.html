@@ -5,64 +5,15 @@
 <title>landing_page</title>
 <meta name="description" content="This is my page description">
 <link rel="icon" href="./assets/favicon.ico">
-<link rel="stylesheet" href="/home/bundle.css">
+<link rel="stylesheet" href="/p.3a6b5866.css">
 </head>
 <body>
 <main>
-    <h1>Welcome to Pierrot! 🃏</h1>
-    <p>
-        This is the default home page of your Pierrot project. You can edit this page by modifying the <code>src/pages/home/index.pierrot</code> file.
-    </p>
+<h1>Welcome to Pierrot! 🃏</h1>
+<p>
+This is the default home page of your Pierrot project. You can edit this page by modifying the <code>src/pages/home/index.pierrot</code> file.
+</p>
 </main>
-
-<script>
-var __pierrotStatus = 200;
-var get = {
-	Path: function (n) {
-		var p = location.pathname.split("/").filter(Boolean);
-		return n >= 1 && n <= p.length ? p[n - 1] : "";
-	},
-	Status: function () {
-		return String(typeof __pierrotStatus === "undefined" ? 200 : __pierrotStatus);
-	},
-};
-var client = {
-	Redirect: function (url) {
-		var t = setTimeout(function () { location.assign(url); }, 0);
-		return {
-			newTab: function () {
-				clearTimeout(t);
-				window.open(url, "_blank", "noopener");
-			},
-		};
-	},
-};
-var time = {
-	Sleep: function (n) {
-		var wait = function (ms) {
-			return new Promise(function (done) {
-				setTimeout(function () {
-					done();
-					// microtask depois da continuação do await: o estado mudado
-					// após o Sleep já está aplicado quando o update roda
-					if (typeof __pierrotUpdate === "function") Promise.resolve().then(__pierrotUpdate);
-				}, n * ms);
-			});
-		};
-		return {
-			msec: function () { return wait(1); },
-			sec: function () { return wait(1000); },
-			min: function () { return wait(60 * 1000); },
-			hr: function () { return wait(60 * 60 * 1000); },
-			day: function () { return wait(24 * 60 * 60 * 1000); },
-			week: function () { return wait(7 * 24 * 60 * 60 * 1000); },
-			month: function () { return wait(30 * 24 * 60 * 60 * 1000); },
-			year: function () { return wait(365 * 24 * 60 * 60 * 1000); },
-		};
-	},
-};
-document.documentElement.setAttribute("data-theme","light");
-
-</script>
+<script src="/p.7e8074de.js"></script>
 </body>
 </html>

@@ -48,21 +48,11 @@ project-name/
 │   ├── assets/                     # static files
 │   │   ├── robots.txt              # search engine instructions
 │   │   └── favicon.ico             # website icon
-│   ├── components/                 # reusable components
-│   │   └── header/
-│   │       ├── script.ts           # component logic
-│   │       ├── styles.css          # component styles
-│   │       └── index.pierrot       # component template
 │   ├── pages/                      # application routes
 │   │   ├── errors/                 # "*" router fallback
-│   │   │   ├── script.ts           # error page logic
-│   │   │   ├── styles.css          # error page styles
 │   │   │   └── index.pierrot       # fallback page template status (404)
 │   │   └── home/                   # the router for "/home" and "/"
-│   │       ├── script.ts           # home page logic
-│   │       ├── styles.css          # home page styles
 │   │       └── index.pierrot       # page template rendered by Pierrot
-│   ├── globals.css                 # global styles and variables
 │   └── main.pierrot                # application entry point
 └── setting.pierrot.json            # Pierrot configuration file
 ```
