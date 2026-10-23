@@ -1,0 +1,60 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "title": "settings.pierrot.json",
+    "type": "object",
+    "properties": {
+        "app": {
+            "type": "object",
+            "description": "Metadados do app.",
+            "properties": {
+                "name": { "type": "string", "description": "Nome do app." },
+                "version": { "type": "string", "description": "Versão do app." },
+                "license": { "type": "string", "description": "Licença do app." },
+                "organization": {
+                    "type": "object",
+                    "properties": {
+                        "name": { "type": "string" },
+                        "email": { "type": "string" }
+                    }
+                }
+            }
+        },
+        "dev": {
+            "type": "object",
+            "description": "Configuração do `pierrot dev`.",
+            "properties": {
+                "entry": { "type": "string", "description": "Arquivo de entrada (layout).", "default": "./src/main.pierrot" },
+                "open": { "type": "boolean", "description": "Abre o navegador ao iniciar." },
+                "host": { "type": "string", "description": "Host do servidor de desenvolvimento." },
+                "port": { "type": "string", "description": "Porta do servidor de desenvolvimento.", "default": "3000" },
+                "strictPort": { "type": "boolean", "description": "Falha se a porta já estiver em uso." },
+                "dotenv": { "type": "string", "description": "Caminho do arquivo .env lido por `get.Dotenv`." }
+            }
+        },
+        "prd": {
+            "type": "object",
+            "description": "Configuração do `pierrot build`.",
+            "properties": {
+                "build": { "type": "string", "description": "Pasta de saída do build.", "default": "./build" },
+                "requirePerfectSEO": { "type": "boolean", "description": "Exige SEO completo para compilar." },
+                "mdthis": { "type": "boolean" },
+                "minify": { "type": "boolean", "description": "Minifica a saída.", "default": true },
+                "inlineLimit": { "type": "integer", "description": "JS e CSS com até esse tamanho (bytes) vão dentro do HTML, com hash na CSP. 0 ou ausente: 1024. Negativo: desliga.", "default": 1024 },
+                "compress": { "type": "boolean", "description": "Gera .gz e .br ao lado dos arquivos de texto.", "default": false },
+                "mangleNames": { "type": "boolean", "description": "Troca nomes de classes e ids por nomes curtos (a, b, c...) e remove do HTML as classes que nenhum CSS nem JS usa, só quando o build prova que todos os usos são conhecidos. Só age com minify ligado. Desligue se testes ou scripts externos usam esses nomes como seletores.", "default": true },
+                "fontSubset": { "type": "string", "enum": ["auto", "text", "latin"], "description": "Como reduzir as fontes hospedadas. \"text\" pede ao Google Fonts só os caracteres dos elementos que usam cada fonte (arquivos de ~4 KB em vez de ~22 KB). \"latin\" hospeda o subconjunto latino inteiro. \"auto\" usa \"text\" quando o site não tem texto que só existe em execução (get.Path, fetch, @bind...).", "default": "auto" },
+                "csp": { "type": "string", "enum": ["meta", "headers"], "description": "Onde vai a política de segurança. \"meta\" escreve em cada página. \"headers\" a tira do HTML e gera o arquivo _headers (Netlify, Cloudflare Pages); em hospedagens que ignoram esse arquivo as páginas ficam sem política.", "default": "meta" },
+                "selfHostFonts": { "type": "boolean", "description": "Baixa as fontes do Google Fonts no build e as serve junto com o site (só o subconjunto latin e os que o texto da página usa). Se algo falhar, cai para o Google com um aviso. Cache em ~/pierrot/cache/fonts (fora do projeto).", "default": true }
+            }
+        },
+        "lib": {
+            "type": "array",
+            "description": "Libs npm do projeto, uma por linha: nome@versão[hash], com \" indirect\" no fim quando só vieram como dependência de outra lib. Quem escreve é o `pierrot get` (ex.: pierrot get github.com/chartjs/Chart.js@latest); as libs ficam em ~/pierrot/pkg/mod ($PIERROT_HOME), sem node_modules no projeto, e o hash é conferido a cada instalação.",
+            "items": {
+                "type": "string",
+                "pattern": "^(@[A-Za-z0-9~][A-Za-z0-9._~-]*/)?[A-Za-z0-9~][A-Za-z0-9._~-]*@\\d+\\.\\d+\\.\\d+[^\\[\\]\\s]*\\[sha512-[^\\[\\]\\s]+\\]( indirect)?$",
+                "examples": ["chart.js@4.6.1[sha512-hJyn...]"]
+            }
+        }
+    }
+}
