@@ -1,0 +1,17 @@
+<script>
+    import "./styles.css";
+    import { Home } from "./pages/home/index.pierrot";
+	import { Errors } from "./pages/errors/index.pierrot";
+
+    set.Title("{{projectName}}");
+	set.Description("My pierrot project");
+	set.Charset("UTF-8");
+	set.Icon("./assets/favicon.ico");
+	set.Robots("./assets/robots.txt");
+	set.Default(Home);
+	set.Fallback(Errors);
+
+    document.documentElement.setAttribute("data-theme", "light");
+</script>
+
+<Page />
