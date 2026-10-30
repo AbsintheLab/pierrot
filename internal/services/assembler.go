@@ -66,6 +66,7 @@ func Build(p *entities.Project) (*entities.BuildResult, []entities.Diag) {
 	if b.cspInHeaders() {
 		b.writeHeaders()
 	}
+	b.writeRewrites(p.Pages)
 	return &b.res, b.diags
 }
 
@@ -106,6 +107,57 @@ func (b *builder) writeHeaders() {
 	}
 	b.res.Outputs = append(b.res.Outputs, entities.CodeOutput{Name: "_headers", Document: entities.Document(out.String())})
 	b.warn("prd.csp = \"headers\": a política só vale em hospedagens que leem o arquivo _headers (Netlify, Cloudflare Pages); em outras as páginas ficam sem política")
+}
+
+// writeRewrites gera as regras de reescrita das rotas dinâmicas: o build grava
+// uma pasta literal por rota (post/[id]/index.html), então /post/42 só resolve
+// se o servidor reescrever o caminho.
+func (b *builder) writeRewrites(pages []entities.Page) {
+	var routes []string
+	for _, pg := range pages {
+		if pg.Route != "/" && pg.Route != "404" && reDynSegment.MatchString(pg.Route) {
+			routes = append(routes, pg.Route)
+		}
+	}
+	if len(routes) == 0 {
+		return
+	}
+	sort.Strings(routes)
+	var redirects, nginx strings.Builder
+	nginx.WriteString("# Rotas dinâmicas do Pierrot: dentro do bloco server { ... }.\n# Arquivos e pastas que existem de verdade ganham da reescrita.\n")
+	for _, route := range routes {
+		target := route + "/index.html"
+		redirects.WriteString(reDynSegment.ReplaceAllString(route, ":$1") + "  " + target + "  200\n")
+		pattern := nginxPattern(route)
+		nginx.WriteString("location ~ ^" + pattern + "/?$ {\n    try_files $uri $uri/index.html " + target + ";\n}\n")
+	}
+	b.addRoot("_redirects", redirects.String())
+	b.addRoot("nginx.pierrot.conf", nginx.String())
+}
+
+func nginxPattern(route string) string {
+	var out strings.Builder
+	for _, seg := range routeSegments(route) {
+		out.WriteString("/")
+		if reDynSegment.MatchString(seg) {
+			out.WriteString("[^/]+")
+		} else {
+			out.WriteString(regexp.QuoteMeta(seg))
+		}
+	}
+	return out.String()
+}
+
+// addRoot grava um arquivo na raiz do build, a não ser que o autor já tenha
+// um com o mesmo nome em assets/.
+func (b *builder) addRoot(name, content string) {
+	for _, o := range b.res.Outputs {
+		if o.Path == "" && o.Name == name {
+			b.warn("%s do projeto mantido; as reescritas das rotas dinâmicas não foram geradas", name)
+			return
+		}
+	}
+	b.res.Outputs = append(b.res.Outputs, entities.CodeOutput{Name: name, Document: entities.Document(content)})
 }
 
 func (b *builder) errAt(file, msg string) {
