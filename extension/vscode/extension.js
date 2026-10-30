@@ -329,12 +329,116 @@ function openTag(text, offset) {
   if (/^<\w*$/.test(chunk)) return null;
   return /[>]/.test(chunk.replace(/=>/g, "").replace(/\{[^}]*\}/g, "")) ? null : chunk;
 }
+function projectMain(docUri) {
+  let dir = path.dirname(docUri.fsPath);
+  for (let i = 0; i < 8; i++) {
+    try {
+      const cfg = JSON.parse(fs.readFileSync(path.join(dir, "settings.json"), "utf8"));
+      return path.resolve(dir, cfg && cfg.dev && cfg.dev.entry || "./src/main.pierrot");
+    } catch {
+    }
+    const up = path.dirname(dir);
+    if (up === dir) break;
+    dir = up;
+  }
+  return null;
+}
+function flatI18n(v, prefix, out) {
+  if (v && typeof v === "object") {
+    for (const [k, x] of Object.entries(v)) flatI18n(x, prefix ? `${prefix}.${k}` : k, out);
+  } else if (prefix && v !== null && v !== void 0) {
+    out[prefix] = String(v);
+  }
+  return out;
+}
+function i18nLangs(docUri) {
+  const main = projectMain(docUri);
+  if (!main) return null;
+  let src;
+  try {
+    src = fs.readFileSync(main, "utf8");
+  } catch {
+    return null;
+  }
+  const m = /^\s*set\.I18N\(\s*"([^"]+)"\s*\)/m.exec(src);
+  if (!m) return null;
+  const dir = path.resolve(path.dirname(main), m[1]);
+  let files;
+  try {
+    files = fs.readdirSync(dir).sort();
+  } catch {
+    return null;
+  }
+  const langs = [];
+  for (const f of files) {
+    if (!/\.json$/i.test(f)) continue;
+    try {
+      langs.push({ name: f.replace(/\.json$/i, ""), table: flatI18n(JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")), "", {}) });
+    } catch {
+    }
+  }
+  return langs.length ? langs : null;
+}
+const I18N_KEY_AT = /(?:\$\{|(?:^|[^$@\w])\{)\s*i18n\.([\w.-]*)$/;
+function i18nItems(doc, pos, linePrefix) {
+  const m = I18N_KEY_AT.exec(linePrefix);
+  const langs = m && i18nLangs(doc.uri);
+  if (!langs) return null;
+  const partial = m[1];
+  const dot = partial.lastIndexOf(".");
+  const prefix = dot < 0 ? "" : partial.slice(0, dot + 1);
+  const typed = partial.slice(dot + 1);
+  const segs = new Map();
+  for (const l of langs) {
+    for (const [key, value] of Object.entries(l.table)) {
+      if (!key.startsWith(prefix)) continue;
+      const rest = key.slice(prefix.length);
+      const seg = rest.split(".")[0];
+      const e = segs.get(seg) || { group: false, values: {} };
+      if (rest.includes(".")) e.group = true;
+      else e.values[l.name] = value;
+      segs.set(seg, e);
+    }
+  }
+  const range = new vscode.Range(pos.translate(0, -typed.length), pos);
+  const code = (v) => "`" + String(v).replace(/`/g, "'").replace(/\s+/g, " ") + "`";
+  const items = [];
+  for (const [seg, e] of segs) {
+    const item = new vscode.CompletionItem(seg, e.group ? K.Module : K.Text);
+    item.range = range;
+    if (e.group) {
+      item.insertText = seg + ".";
+      item.detail = "grupo";
+      item.command = { command: "editor.action.triggerSuggest", title: "" };
+    } else {
+      const have = Object.keys(e.values);
+      const missing = langs.map((l) => l.name).filter((n) => !have.includes(n));
+      item.detail = e.values[have[0]];
+      const lines = have.map((n) => `**${n}**: ${code(e.values[n])}`);
+      if (missing.length) lines.push(`⚠ falta em: ${missing.map((n) => "`" + n + ".json`").join(", ")}`);
+      item.documentation = md(lines.join("  \n"));
+    }
+    items.push(item);
+  }
+  return items;
+}
 function completeTemplate(doc, pos, linePrefix, text, offset) {
   const syms = scriptSymbols(text, doc.uri);
   const ev = /@(\w+)=\{(\w*)$/.exec(linePrefix);
   if (ev) return ev[1] === "bind" ? varItems(syms) : funcItems(syms);
+  const keys = i18nItems(doc, pos, linePrefix);
+  if (keys) return keys;
   if (/\$\{[^}]*$/.test(linePrefix) || /(?:^|[^$@\w])\{[^}]*$/.test(linePrefix)) {
-    return [...varItems(syms), ...funcItems(syms)];
+    const extra = [];
+    if (i18nLangs(doc.uri)) {
+      const i18n = new vscode.CompletionItem("i18n", K.Module);
+      i18n.insertText = "i18n.";
+      i18n.detail = "traduções (set.I18N)";
+      i18n.documentation = md("Texto do idioma da p\u00E1gina, vindo dos `.json` de `set.I18N`: `{i18n.chave}`.");
+      i18n.command = { command: "editor.action.triggerSuggest", title: "" };
+      extra.push(i18n);
+    }
+    return [...varItems(syms), ...funcItems(syms), ...extra];
   }
   if (/^\s*@\w*$/.test(linePrefix)) {
     const at = pos.translate(0, -(linePrefix.length - linePrefix.indexOf("@")));
