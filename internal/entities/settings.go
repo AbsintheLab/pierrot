@@ -29,16 +29,14 @@ type Dev struct {
 }
 
 type Prd struct {
-	Build             string `json:"build" yaml:"build" xml:"build"`
-	RequirePerfectSEO bool   `json:"requirePerfectSEO" yaml:"requirePerfectSEO" xml:"requirePerfectSEO"`
-	MDThis            bool   `json:"mdthis" yaml:"mdthis" xml:"mdthis"`
-	Minify            bool   `json:"minify" yaml:"minify" xml:"minify"`
-	InlineLimit       int    `json:"inlineLimit" yaml:"inlineLimit" xml:"inlineLimit"`
-	Compress          bool   `json:"compress" yaml:"compress" xml:"compress"`
-	SelfHostFonts     *bool  `json:"selfHostFonts" yaml:"selfHostFonts" xml:"selfHostFonts"`
-	MangleNames       *bool  `json:"mangleNames" yaml:"mangleNames" xml:"mangleNames"`
-	FontSubset        string `json:"fontSubset" yaml:"fontSubset" xml:"fontSubset"`
-	CSP               string `json:"csp" yaml:"csp" xml:"csp"`
+	Build         string `json:"build" yaml:"build" xml:"build"`
+	Minify        bool   `json:"minify" yaml:"minify" xml:"minify"`
+	InlineLimit   int    `json:"inlineLimit" yaml:"inlineLimit" xml:"inlineLimit"`
+	Compress      bool   `json:"compress" yaml:"compress" xml:"compress"`
+	SelfHostFonts *bool  `json:"selfHostFonts" yaml:"selfHostFonts" xml:"selfHostFonts"`
+	MangleNames   *bool  `json:"mangleNames" yaml:"mangleNames" xml:"mangleNames"`
+	FontSubset    string `json:"fontSubset" yaml:"fontSubset" xml:"fontSubset"`
+	CSP           string `json:"csp" yaml:"csp" xml:"csp"`
 }
 
 type Lib []string
@@ -75,8 +73,6 @@ func (e *Dev) GetDotenv() string                  { return e.Dotenv }
 func (e *Dev) SetDotenv(value string)             { e.Dotenv = value }
 func (e *Prd) GetBuild() string                   { return e.Build }
 func (e *Prd) SetBuild(value string)              { e.Build = value }
-func (e *Prd) GetRequirePerfectSEO() bool         { return e.RequirePerfectSEO }
-func (e *Prd) SetRequirePerfectSEO(value bool)    { e.RequirePerfectSEO = value }
 func (e *Prd) GetMinify() bool                    { return e.Minify }
 func (e *Prd) SetMinify(value bool)               { e.Minify = value }
 func (e *Prd) GetInlineLimit() int                { return e.InlineLimit }
@@ -91,5 +87,3 @@ func (e *Prd) GetCSP() string                     { return e.CSP }
 func (e *Prd) SetCSP(value string)                { e.CSP = value }
 func (e *Prd) SetMangleNames(value bool)          { e.MangleNames = &value }
 func (e *Prd) SetCompress(value bool)             { e.Compress = value }
-func (e *Prd) GetMDThis() bool                    { return e.MDThis }
-func (e *Prd) SetMDThis(value bool)               { e.MDThis = value }

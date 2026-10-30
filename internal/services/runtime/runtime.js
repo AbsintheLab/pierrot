@@ -3,7 +3,20 @@ const binds = [];
 export const init = (c) => {
   cfg = c;
 };
-const segs = () => location.pathname.split("/").filter(Boolean);
+let restored;
+const segs = () => {
+  if (!restored) {
+    restored = 1;
+    const m = /[?&]_p=([^&]*)/.exec(location.search);
+    if (m) {
+      try {
+        const p = decodeURIComponent(m[1]);
+        if (/^\/(?![\/\\])/.test(p)) history.replaceState(null, "", p);
+      } catch {}
+    }
+  }
+  return location.pathname.split("/").filter(Boolean);
+};
 const dec = (s) => {
   try {
     return decodeURIComponent(s);

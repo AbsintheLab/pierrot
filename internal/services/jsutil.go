@@ -108,15 +108,65 @@ var (
 	reDeclKw     = map[string]bool{"let": true, "const": true, "var": true, "function": true, "class": true}
 )
 
-func replaceDotenv(code string, env map[string]string, missing func(name string)) string {
-	return reDotenvCall.ReplaceAllStringFunc(code, func(m string) string {
-		name := reDotenvCall.FindStringSubmatch(m)[1]
+// replaceDotenv troca cada get.Dotenv("NOME") pelo valor do .env. Só as
+// variáveis citadas no código chegam à saída; chamadas dentro de comentários
+// são ignoradas, para o valor não aparecer num build sem minify.
+func replaceDotenv(code string, env map[string]string, found, missing func(name string)) string {
+	comments := commentMask(code)
+	var out strings.Builder
+	last := 0
+	for _, loc := range reDotenvCall.FindAllStringSubmatchIndex(code, -1) {
+		if comments[loc[0]] {
+			continue
+		}
+		name := code[loc[2]:loc[3]]
+		found(name)
 		v, ok := env[name]
 		if !ok {
 			missing(name)
 		}
-		return jsString(v)
-	})
+		out.WriteString(code[last:loc[0]])
+		out.WriteString(jsString(v))
+		last = loc[1]
+	}
+	out.WriteString(code[last:])
+	return out.String()
+}
+
+// commentMask marca só os comentários (// e /* */); strings e templates
+// ficam como código, porque ${get.Dotenv("X")} é uma chamada de verdade.
+func commentMask(s string) []bool {
+	m := make([]bool, len(s))
+	for i := 0; i < len(s); i++ {
+		switch {
+		case strings.HasPrefix(s[i:], "//"):
+			end := strings.IndexByte(s[i:], '\n')
+			if end < 0 {
+				end = len(s) - i
+			}
+			for k := i; k < i+end; k++ {
+				m[k] = true
+			}
+			i += end
+		case strings.HasPrefix(s[i:], "/*"):
+			end := strings.Index(s[i+2:], "*/")
+			stop := len(s) - 1
+			if end >= 0 {
+				stop = i + 2 + end + 1
+			}
+			for k := i; k <= stop && k < len(s); k++ {
+				m[k] = true
+			}
+			i = stop
+		case s[i] == '"' || s[i] == '\'' || s[i] == '`':
+			end := skipJSString(s, i)
+			if end < 0 {
+				return m
+			}
+			i = end
+		}
+	}
+	return m
 }
 
 func injectAwait(code string) (string, error) {

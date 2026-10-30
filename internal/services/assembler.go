@@ -113,26 +113,70 @@ func (b *builder) writeHeaders() {
 // uma pasta literal por rota (post/[id]/index.html), então /post/42 só resolve
 // se o servidor reescrever o caminho.
 func (b *builder) writeRewrites(pages []entities.Page) {
+	routes := dynamicRoutes(pages)
+	if len(routes) == 0 {
+		return
+	}
+	var redirects, nginx strings.Builder
+	nginx.WriteString("# Rotas dinâmicas do Pierrot: dentro do bloco server { ... }.\n# Arquivos e pastas que existem de verdade ganham da reescrita.\n")
+	for _, route := range routes {
+		target := route + "/index.html"
+		redirects.WriteString(reDynSegment.ReplaceAllString(route, ":$1") + "  " + target + "  200\n")
+		nginx.WriteString("location ~ ^" + nginxPattern(route) + "/?$ {\n    try_files $uri $uri/index.html " + target + ";\n}\n")
+	}
+	b.addRoot("_redirects", redirects.String())
+	b.addRoot("nginx.conf", nginx.String())
+}
+
+// dynamicRoutes devolve as rotas com [param], das mais específicas (menos
+// parâmetros) para as menos, que é a ordem em que devem ser testadas.
+func dynamicRoutes(pages []entities.Page) []string {
 	var routes []string
 	for _, pg := range pages {
 		if pg.Route != "/" && pg.Route != "404" && reDynSegment.MatchString(pg.Route) {
 			routes = append(routes, pg.Route)
 		}
 	}
+	sort.Slice(routes, func(i, j int) bool {
+		di, dj := len(reDynSegment.FindAllString(routes[i], -1)), len(reDynSegment.FindAllString(routes[j], -1))
+		if di != dj {
+			return di < dj
+		}
+		return routes[i] < routes[j]
+	})
+	return routes
+}
+
+// fallbackScript é o que faz as rotas dinâmicas funcionarem em qualquer
+// hospedagem estática, inclusive sem reescrita (GitHub Pages): o 404.html
+// reconhece /post/42 e manda para post/[id]/ levando o caminho original em
+// ?_p=, que o runtime devolve à barra de endereço antes de ler os parâmetros.
+func fallbackScript(pages []entities.Page) string {
+	routes := dynamicRoutes(pages)
 	if len(routes) == 0 {
-		return
+		return ""
 	}
-	sort.Strings(routes)
-	var redirects, nginx strings.Builder
-	nginx.WriteString("# Rotas dinâmicas do Pierrot: dentro do bloco server { ... }.\n# Arquivos e pastas que existem de verdade ganham da reescrita.\n")
+	var rules []string
 	for _, route := range routes {
-		target := route + "/index.html"
-		redirects.WriteString(reDynSegment.ReplaceAllString(route, ":$1") + "  " + target + "  200\n")
-		pattern := nginxPattern(route)
-		nginx.WriteString("location ~ ^" + pattern + "/?$ {\n    try_files $uri $uri/index.html " + target + ";\n}\n")
+		rules = append(rules, "["+jsPattern(route)+`,"`+route+`/"]`)
 	}
-	b.addRoot("_redirects", redirects.String())
-	b.addRoot("nginx.pierrot.conf", nginx.String())
+	return "var p=location.pathname;for(var r of[" + strings.Join(rules, ",") +
+		`])if(r[0].test(p)){location.replace(r[1]+"?_p="+encodeURIComponent(p+location.search+location.hash));break}`
+}
+
+func jsPattern(route string) string {
+	var out strings.Builder
+	out.WriteString("/^")
+	for _, seg := range routeSegments(route) {
+		out.WriteString(`\/`)
+		if reDynSegment.MatchString(seg) {
+			out.WriteString(`[^\/]+`)
+		} else {
+			out.WriteString(regexp.QuoteMeta(seg))
+		}
+	}
+	out.WriteString(`\/?$/`)
+	return out.String()
 }
 
 func nginxPattern(route string) string {
@@ -294,7 +338,14 @@ func (b *builder) page(layout *entities.CodeInput, pg entities.Page) {
 	}
 	cssTag = linkTags.String() + cssTag
 
-	doc := b.document(pc, tree, css, connect, imgJS, cssTag, em.html.String(), jsTag, scriptSrc, styleSrc, fx, pg.Route)
+	body := em.html.String()
+	if pg.Route == "404" {
+		if fb := fallbackScript(b.p.Pages); fb != "" && canInline(fb, "script") {
+			body = "<script>" + fb + "</script>" + body
+			scriptSrc = append(scriptSrc, sha256Source(fb))
+		}
+	}
+	doc := b.document(pc, tree, css, connect, imgJS, cssTag, body, jsTag, scriptSrc, styleSrc, fx, pg.Route)
 	dir, name := routeFile(pg.Route)
 	b.res.Outputs = append(b.res.Outputs, entities.CodeOutput{Name: name, Path: dir, Document: entities.Document(doc)})
 }
@@ -383,7 +434,7 @@ func (pc *pageCtx) joinScripts() string {
 		}
 	}
 	code := strings.Join(parts, "\n")
-	code = replaceDotenv(code, pc.b.getEnv(), func(name string) {
+	code = replaceDotenv(code, pc.b.getEnv(), pc.b.noteEnv, func(name string) {
 		pc.b.errAt(pc.page.Source, fmt.Sprintf("get.Dotenv(%q): variável não existe no arquivo .env", name))
 	})
 	out, err := injectAwait(code)
@@ -859,8 +910,16 @@ func (b *builder) statics(layout *entities.CodeInput) {
 		skip[absPath(layoutDir, v)] = true
 	}
 	assets := filepath.Join(b.p.SrcDir, "assets")
+	envFile := ""
+	if d := b.p.Settings.GetDev().GetDotenv(); d != "" {
+		envFile = absPath(b.p.Root, d)
+	}
 	filepath.WalkDir(assets, func(path string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() || skip[path] {
+			return nil
+		}
+		if path == envFile || strings.HasPrefix(d.Name(), ".env") {
+			b.warn("assets/%s não foi copiado para o build: arquivos .env nunca são publicados", d.Name())
 			return nil
 		}
 		r, _ := filepath.Rel(b.p.SrcDir, filepath.Dir(path))
@@ -943,12 +1002,23 @@ func (b *builder) getEnv() map[string]string {
 	return b.env
 }
 
+// noteEnv avisa uma vez por variável quando o nome parece segredo: o valor de
+// get.Dotenv vai escrito no JS publicado e qualquer visitante consegue lê-lo.
+func (b *builder) noteEnv(name string) {
+	key := "env:" + name
+	if b.warned[key] || !reSecretName.MatchString(name) {
+		return
+	}
+	b.warned[key] = true
+	b.warn("get.Dotenv(%q): o valor fica escrito no JS publicado e qualquer visitante consegue lê-lo; o nome parece um segredo (SECRET, TOKEN, PASSWORD, PRIVATE ou KEY)", name)
+}
+
 func (b *builder) dotenvJS(file string) func(string) string {
 	return func(s string) string {
 		if !strings.Contains(s, "get.Dotenv(") {
 			return s
 		}
-		return replaceDotenv(s, b.getEnv(), func(name string) {
+		return replaceDotenv(s, b.getEnv(), b.noteEnv, func(name string) {
 			b.errAt(file, fmt.Sprintf("get.Dotenv(%q): variável não existe no arquivo .env", name))
 		})
 	}
