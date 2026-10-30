@@ -64,6 +64,7 @@ Valem em qualquer arquivo de página ou layout, no `<script>`. Todos (menos `Def
     set.Icon("./assets/favicon.ico");
     set.Robots("./assets/robots.txt");
     set.Llms("./assets/llms.txt");
+    set.I18N("./i18n");
     set.Default(Home);
     set.Fallback(Errors);
 </script>
@@ -86,6 +87,9 @@ Copia o arquivo para `robots.txt` na raiz do build. Só vale no layout (`main.pi
 
 ### `set.Llms(caminho)`
 Copia o arquivo para `llms.txt` na raiz do build. Só vale no layout.
+
+### `set.I18N(pasta)`
+Liga o site multi-idioma: cada `.json` da pasta vira um idioma e uma rota (`pt-br.json` → `/pt-br/`), e `{i18n.chave}` no template é traduzido no build. Só vale no layout. Veja [i18n](./i18n.md).
 
 ### `set.Default(Página)`
 Página da rota `/`. O argumento é o nome de um componente **importado** no mesmo arquivo; se não foi importado, o build dá erro. Só vale no layout.

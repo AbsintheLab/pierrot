@@ -334,6 +334,7 @@ func scanSiteText(p *entities.Project) siteText {
 	}
 	sort.Strings(paths)
 
+	text.WriteString(i18nText(p.I18n) + " ")
 	seenCSS := map[string]bool{}
 	for _, path := range paths {
 		code := p.Files[path]
@@ -901,7 +902,7 @@ func (b *builder) expandedTrees(layout *entities.CodeInput) []pageTree {
 		if page == nil {
 			continue
 		}
-		pc := &pageCtx{b: b, layout: layout, page: page, seen: map[string]bool{}, meta: map[string]string{}}
+		pc := &pageCtx{b: b, layout: layout, page: page, lang: pg.Lang, seen: map[string]bool{}, meta: map[string]string{}}
 		pc.register(layout, false)
 		tree := pc.expand(layout, layout.Template, nil)
 		css := map[string]bool{}

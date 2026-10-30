@@ -101,7 +101,7 @@ func (s *loopSpec) iterable(until string) string {
 // nomes que o próprio arquivo declarou como prop (let nome: tipo;). Não mexe em
 // ${x} nem em @evento={f}, que vêm depois de $ e =.
 func expandPropShorthand(template string, props []entities.Prop) string {
-	if len(props) == 0 || !strings.Contains(template, "{") {
+	if !strings.Contains(template, "{") {
 		return template
 	}
 	names := make(map[string]bool, len(props))
@@ -111,7 +111,7 @@ func expandPropShorthand(template string, props []entities.Prop) string {
 	var out strings.Builder
 	for i := 0; i < len(template); i++ {
 		if template[i] == '{' && (i == 0 || template[i-1] != '$' && template[i-1] != '=') {
-			if end := strings.IndexByte(template[i:], '}'); end > 0 && names[template[i+1:i+end]] {
+			if end := strings.IndexByte(template[i:], '}'); end > 0 && (names[template[i+1:i+end]] || reI18nKey.MatchString(template[i+1:i+end])) {
 				out.WriteString("$" + template[i:i+end+1])
 				i += end
 				continue

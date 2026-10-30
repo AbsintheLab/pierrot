@@ -62,6 +62,9 @@ func Build(p *entities.Project) (*entities.BuildResult, []entities.Diag) {
 	for _, pg := range p.Pages {
 		b.page(layout, pg)
 	}
+	if p.I18n != nil {
+		b.rootRedirect()
+	}
 	b.statics(layout)
 	if b.cspInHeaders() {
 		b.writeHeaders()
@@ -218,6 +221,7 @@ type scriptBlock struct {
 }
 
 type pageCtx struct {
+	lang   string
 	b      *builder
 	layout *entities.CodeInput
 	page   *entities.CodeInput
@@ -240,7 +244,7 @@ func (b *builder) page(layout *entities.CodeInput, pg entities.Page) {
 	if page == nil {
 		return
 	}
-	pc := &pageCtx{b: b, layout: layout, page: page, seen: map[string]bool{}, meta: map[string]string{}}
+	pc := &pageCtx{b: b, layout: layout, page: page, lang: pg.Lang, seen: map[string]bool{}, meta: map[string]string{}}
 	pc.register(layout, false)
 	tree := pc.expand(layout, layout.Template, nil)
 	if !pc.sawPage {
@@ -258,6 +262,9 @@ func (b *builder) page(layout *entities.CodeInput, pg entities.Page) {
 	tree = foldConstants(tree, code)
 
 	code, fx := foldDOMEffects(code, len(pc.tsImports()) > 0, exprTexts(tree))
+	if pg.Lang != "" {
+		fx.target("html")["lang"] = pg.Lang
+	}
 
 	origTree := tree
 	fxClasses, fxIDs := fx.names()
@@ -471,6 +478,10 @@ func (pc *pageCtx) expand(file *entities.CodeInput, nodes []*entities.Node, prop
 			out = append(out, &c)
 
 		case entities.NodeInterp:
+			if key, ok := i18nKeyOf(n.Text); ok && pc.b.p.I18n != nil {
+				out = append(out, &entities.Node{Kind: entities.NodeText, Text: html.EscapeString(pc.i18n(key, n.Pos)), Pos: n.Pos})
+				continue
+			}
 			if pv, ok := props[n.Text]; ok {
 				if pv.lit {
 					out = append(out, &entities.Node{Kind: entities.NodeText, Text: html.EscapeString(pv.text), Pos: n.Pos})
@@ -485,7 +496,7 @@ func (pc *pageCtx) expand(file *entities.CodeInput, nodes []*entities.Node, prop
 
 		case entities.NodeElement:
 			c := *n
-			c.Attrs = substAttrs(n.Attrs, props, repl)
+			c.Attrs = substAttrs(pc.i18nAttrs(n.Attrs), props, repl)
 			c.Children = pc.expand(file, n.Children, props)
 			out = append(out, &c)
 
@@ -521,7 +532,7 @@ func (pc *pageCtx) component(file *entities.CodeInput, n *entities.Node, props m
 	pc.register(target, true)
 
 	passed := map[string]propVal{}
-	for _, a := range n.Attrs {
+	for _, a := range pc.i18nAttrs(n.Attrs) {
 		passed[a.Name] = attrToProp(a, props, repl)
 	}
 	inner := map[string]propVal{}
@@ -533,6 +544,67 @@ func (pc *pageCtx) component(file *entities.CodeInput, n *entities.Node, props m
 		}
 	}
 	return pc.expand(target, target.Template, inner)
+}
+
+// i18n devolve a tradução de uma chave no idioma da página.
+func (pc *pageCtx) i18n(key string, pos entities.Pos) string {
+	lang := pc.lang
+	if lang == "" {
+		lang = pc.b.p.I18n.Default
+	}
+	v, ok, _ := i18nValue(pc.b.p.I18n, lang, key)
+	if !ok {
+		pc.b.diags = append(pc.b.diags, entities.Diag{Pos: pos, Msg: "i18n." + key + " não existe em " + lang + ".json"})
+	}
+	return v
+}
+
+// i18nAttrs troca {i18n.chave} nos atributos pelo texto do idioma da página.
+func (pc *pageCtx) i18nAttrs(attrs []entities.Attr) []entities.Attr {
+	if pc.b.p.I18n == nil {
+		return attrs
+	}
+	var out []entities.Attr
+	for idx, a := range attrs {
+		na, changed := a, false
+		switch a.Kind {
+		case entities.AttrInterp:
+			var parts []entities.Part
+			for _, p := range a.Parts {
+				if key, ok := i18nKeyOf(p.Text); ok && p.Expr {
+					p = entities.Part{Text: pc.i18n(key, a.Pos)}
+					changed = true
+				}
+				if n := len(parts); n > 0 && !p.Expr && !parts[n-1].Expr {
+					parts[n-1].Text += p.Text
+				} else {
+					parts = append(parts, p)
+				}
+			}
+			if changed {
+				na.Parts, na.Kind = parts, entities.AttrStatic
+				for _, p := range parts {
+					if p.Expr {
+						na.Kind = entities.AttrInterp
+					}
+				}
+			}
+		case entities.AttrExpr:
+			if key, ok := i18nKeyOf(a.Expr); ok {
+				na.Parts, na.Kind, na.Expr, changed = []entities.Part{{Text: pc.i18n(key, a.Pos)}}, entities.AttrStatic, "", true
+			}
+		}
+		if changed && out == nil {
+			out = append([]entities.Attr(nil), attrs...)
+		}
+		if changed {
+			out[idx] = na
+		}
+	}
+	if out == nil {
+		return attrs
+	}
+	return out
 }
 
 func replMap(props map[string]propVal) map[string]string {

@@ -9,6 +9,7 @@ const SET = {
   Icon: ['Icon("${1:./assets/favicon.ico}")', 'Favicon (`<link rel="icon">`).'],
   Robots: ['Robots("${1:./assets/robots.txt}")', "Arquivo servido em `/robots.txt`."],
   Llms: ['Llms("${1:./assets/llms.txt}")', "Arquivo servido em `/llms.txt`, com instruções para LLMs."],
+  I18N: ['I18N("${1:./i18n}")', "Pasta com um .json por idioma (pt-br.json, en.json). Cada idioma vira uma rota: `/pt-br/`, `/en/`. No template: `{i18n.chave}`."],
   Default: ["Default(${1:Home})", "Componente importado que atende a rota `/`."],
   Fallback: ["Fallback(${1:Errors})", "Componente servido para rotas inexistentes (404)."]
 };
@@ -401,7 +402,7 @@ function completeTemplate(doc, pos, linePrefix, text, offset) {
 }
 const HTML_SCHEME = "pierrot-html";
 const TS_DECLS = `
-declare const set: { Title(v: string): void; Description(v: string): void; Charset(v: string): void; Icon(path: string): void; Robots(path: string): void; Llms(path: string): void; Default(c: unknown): void; Fallback(c: unknown): void };
+declare const set: { Title(v: string): void; Description(v: string): void; Charset(v: string): void; Icon(path: string): void; Robots(path: string): void; Llms(path: string): void; I18N(dir: string): void; Default(c: unknown): void; Fallback(c: unknown): void };
 declare const get: { Path(n: number): string; Param(name: string): string; Status(): string; Dotenv(name: string): string };
 declare const client: { Redirect(url: string): { newTab(): void } };
 declare const time: { Sleep(n: number): { msec(): Promise<void>; sec(): Promise<void>; min(): Promise<void>; hr(): Promise<void>; day(): Promise<void>; week(): Promise<void>; month(): Promise<void>; year(): Promise<void> } };
