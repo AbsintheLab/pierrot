@@ -434,7 +434,7 @@ func (pc *pageCtx) joinScripts() string {
 		}
 	}
 	code := strings.Join(parts, "\n")
-	code = replaceDotenv(code, pc.b.getEnv(), func(name string) {
+	code = replaceDotenv(code, pc.b.getEnv(), pc.b.noteEnv, func(name string) {
 		pc.b.errAt(pc.page.Source, fmt.Sprintf("get.Dotenv(%q): variável não existe no arquivo .env", name))
 	})
 	out, err := injectAwait(code)
@@ -910,8 +910,16 @@ func (b *builder) statics(layout *entities.CodeInput) {
 		skip[absPath(layoutDir, v)] = true
 	}
 	assets := filepath.Join(b.p.SrcDir, "assets")
+	envFile := ""
+	if d := b.p.Settings.GetDev().GetDotenv(); d != "" {
+		envFile = absPath(b.p.Root, d)
+	}
 	filepath.WalkDir(assets, func(path string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() || skip[path] {
+			return nil
+		}
+		if path == envFile || strings.HasPrefix(d.Name(), ".env") {
+			b.warn("assets/%s não foi copiado para o build: arquivos .env nunca são publicados", d.Name())
 			return nil
 		}
 		r, _ := filepath.Rel(b.p.SrcDir, filepath.Dir(path))
@@ -994,12 +1002,23 @@ func (b *builder) getEnv() map[string]string {
 	return b.env
 }
 
+// noteEnv avisa uma vez por variável quando o nome parece segredo: o valor de
+// get.Dotenv vai escrito no JS publicado e qualquer visitante consegue lê-lo.
+func (b *builder) noteEnv(name string) {
+	key := "env:" + name
+	if b.warned[key] || !reSecretName.MatchString(name) {
+		return
+	}
+	b.warned[key] = true
+	b.warn("get.Dotenv(%q): o valor fica escrito no JS publicado e qualquer visitante consegue lê-lo; o nome parece um segredo (SECRET, TOKEN, PASSWORD, PRIVATE ou KEY)", name)
+}
+
 func (b *builder) dotenvJS(file string) func(string) string {
 	return func(s string) string {
 		if !strings.Contains(s, "get.Dotenv(") {
 			return s
 		}
-		return replaceDotenv(s, b.getEnv(), func(name string) {
+		return replaceDotenv(s, b.getEnv(), b.noteEnv, func(name string) {
 			b.errAt(file, fmt.Sprintf("get.Dotenv(%q): variável não existe no arquivo .env", name))
 		})
 	}

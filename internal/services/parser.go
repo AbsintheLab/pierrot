@@ -311,6 +311,9 @@ func buildTree(file string, toks []entities.Token) ([]*entities.Node, []entities
 					continue
 				}
 				f.inElse = true
+				if strings.TrimSpace(t.Text) != "" {
+					diags = append(diags, entities.Diag{Pos: t.Pos, Msg: "@else não aceita condição (@else if não existe); ponha um @if dentro do @else"})
+				}
 			case "end", "endif":
 				popElements(isDirective, t.Pos)
 				if len(stack) == 1 {

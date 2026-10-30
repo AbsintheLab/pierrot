@@ -36,8 +36,6 @@
             "description": "Configuração do `pierrot build`.",
             "properties": {
                 "build": { "type": "string", "description": "Pasta de saída do build.", "default": "./build" },
-                "requirePerfectSEO": { "type": "boolean", "description": "Exige SEO completo para compilar." },
-                "mdthis": { "type": "boolean" },
                 "minify": { "type": "boolean", "description": "Minifica a saída.", "default": true },
                 "inlineLimit": { "type": "integer", "description": "JS e CSS com até esse tamanho (bytes) vão dentro do HTML, com hash na CSP. 0 ou ausente: 1024. Negativo: desliga.", "default": 1024 },
                 "compress": { "type": "boolean", "description": "Gera .gz e .br ao lado dos arquivos de texto.", "default": false },
