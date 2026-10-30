@@ -1,0 +1,148 @@
+{
+    "Página pierrot": {
+        "prefix": "page",
+        "body": [
+            "<script>",
+            "\timport \"./styles.css\";",
+            "",
+            "\t$2",
+            "</script>",
+            "",
+            "<main>",
+            "\t<h1>${1:Título}</h1>",
+            "\t$0",
+            "</main>"
+        ],
+        "description": "Esqueleto de uma página .pierrot"
+    },
+    "Layout main.pierrot": {
+        "prefix": "layout",
+        "body": [
+            "<script>",
+            "\timport \"./styles.css\";",
+            "\timport { ${1:Home} } from \"./pages/${2:home}/index.pierrot\";",
+            "",
+            "\tset.Title(\"${3:título}\");",
+            "\tset.Description(\"${4:descrição}\");",
+            "\tset.Charset(\"UTF-8\");",
+            "\tset.Default($1);",
+            "</script>",
+            "",
+            "<Page />",
+            "$0"
+        ],
+        "description": "Esqueleto do layout main.pierrot"
+    },
+    "Componente": {
+        "prefix": "component",
+        "body": [
+            "<script>",
+            "\timport \"./styles.css\";",
+            "",
+            "\t// props: let SEM valor",
+            "\tlet ${1:title}: ${2:string};",
+            "</script>",
+            "",
+            "<div>",
+            "\t\\${$1}",
+            "\t$0",
+            "</div>"
+        ],
+        "description": "Esqueleto de um componente com prop"
+    },
+    "Import de CSS": {
+        "prefix": "icss",
+        "body": ["import \"./${1:styles}.css\";"],
+        "description": "Importa um arquivo css"
+    },
+    "Import de script": {
+        "prefix": "its",
+        "body": ["import \"./${1:script}.ts\";"],
+        "description": "Importa um arquivo .ts no bundle da página"
+    },
+    "Import de componente": {
+        "prefix": "icomp",
+        "body": ["import { ${1:Nome} } from \"../../components/${2:nome}/index.pierrot\";"],
+        "description": "Importa um componente .pierrot"
+    },
+    "Prop": {
+        "prefix": "prop",
+        "body": ["let ${1:nome}: ${2:string};"],
+        "description": "Declara uma prop (let sem valor)"
+    },
+    "Interpolação": {
+        "prefix": "interp",
+        "body": ["\\${${1:expressão}}"],
+        "description": "Interpola uma expressão no template"
+    },
+    "Evento": {
+        "prefix": "event",
+        "body": ["@${1:click}={${2:handler}}"],
+        "description": "Liga um evento do DOM a uma função"
+    },
+    "Bind": {
+        "prefix": "bind",
+        "body": ["@bind={${1:variavel}}"],
+        "description": "Binding de mão dupla em input/textarea"
+    },
+    "Loop @for": {
+        "prefix": "for",
+        "body": [
+            "@for ${1:item} in ${2:items}",
+            "\t$0",
+            "@end"
+        ],
+        "description": "Repete o bloco para cada item do iterável"
+    },
+    "For faixa": {
+        "prefix": "forr",
+        "body": [
+            "@for ${1:0}...${2:10}",
+            "\t$0",
+            "@end"
+        ],
+        "description": "Repete o bloco de a até b (inclusive)"
+    },
+    "For com @break": {
+        "prefix": "forb",
+        "body": [
+            "@for",
+            "\t@break ${1:i >= 10}",
+            "\t$0",
+            "@end"
+        ],
+        "description": "@for sem lista; i é o contador e o @break (primeira linha) encerra"
+    },
+    "Condicional @if": {
+        "prefix": "if",
+        "body": [
+            "@if ${1:condição}",
+            "\t$0",
+            "@endif"
+        ],
+        "description": "Renderiza o bloco se a condição for verdadeira"
+    },
+    "Condicional @if/@else": {
+        "prefix": "ifelse",
+        "body": [
+            "@if ${1:condição}",
+            "\t$2",
+            "@else",
+            "\t$0",
+            "@endif"
+        ],
+        "description": "Renderiza um bloco ou outro conforme a condição"
+    },
+    "Contador com time.Sleep": {
+        "prefix": "countdown",
+        "body": [
+            "async function ${1:countdown}() {",
+            "\twhile (${2:count} > 0) {",
+            "\t\tawait time.Sleep(1).sec();",
+            "\t\t$2--;",
+            "\t}",
+            "}"
+        ],
+        "description": "Função assíncrona com espera (o compilador injeta o await)"
+    }
+}

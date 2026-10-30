@@ -1,10 +1,5 @@
-pierrot.exe
-.env
-tmp/
-dist/
-build/
+/bin/
+/build/
 node_modules/
-.claude
-!www/build
-pierrot
-*.exe
+*.vsix
+meu-projeto/

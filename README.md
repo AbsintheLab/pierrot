@@ -1,79 +1,41 @@
-```bash
-                                              ======                     
-                                            ==========                   
-                    -------     =======     ============      --------    
-                  ---------   ===========  =============+     ----------  
-                  ------     ====================    ==++         ------  
-                ------     ====== ==============     +=-:         -----  
-                ------    ++++    ==============      :::         -----  
-                ------   ::--     ===============                 -----  
-                ------    ::::     ===============                  ------
-            ---------            ================                  ---------
-            ---------            ======+++========                 ---------
-                ------           ======+*+*+==++===                 ------
-                ------          ++*+++*=:-++++*+++                -----  
-                ------         -+++=-:::::::-=+++=:               -----  
-                ------        ::-=-::-=-:-=-::-==-::              -----  
-                ------        ::=*+-:=+=:-++-:-++-::              -----  
-                  ------       ::::::::::::::::::::::             ------  
-                  ---------                                   --------- 
+# Pierrot
+
+Framework web escrito em Go. Compila arquivos `.pierrot` (HTML, CSS e um `<script>` em TypeScript/Go-like) em uma pasta estática mínima: sem runtime pesado, sem `node_modules` no projeto.
+
+## Instalação
+
+```sh
+make install   # compila e instala `pierrot` em $GOBIN
 ```
 
-<h1 align="center">Pierrot <img src="./imgs/pierrot.svg" width="20px" height="20px"></h1>
+## Uso
 
-### [Read the docs →](./docs/documentation.md)
-## What is pierrot ?
-Pierrot is a JavaScript-free framework built in Golang. It functions as a compiler that understands the `.pierrot` language, but also allows the use of TypeScript when needed. Its goal is to offer a simple and flexible way to develop web applications, without imposing limitations on the developer.
-
-## how install ?
-```bash
-go install github.com/ViitoJooj/pierrot/cmd/pierrot@latest
+```sh
+pierrot init meu-site     # cria o projeto
+cd meu-site
+pierrot dev               # servidor de desenvolvimento com recarga (porta 3000)
+pierrot build             # gera ./build, só arquivos estáticos
+pierrot get chart.js      # instala uma lib npm (fica em ~/pierrot, registrada em settings.json)
+pierrot download          # instala o que está anotado em settings.lib
 ```
-This command will install the Pierrot binary in ~/.pierrot/bin/pierrot.exe. After installation, you will be able to use the Pierrot command-line commands, shown in the example below.
 
-Alternatively, you can download the latest release by clicking <a href="https://github.com/ViitoJooj/pierrot/releases/">here</a>.
+O resultado de `pierrot build` é uma pasta de arquivos: copie para qualquer hospedagem estática.
 
-We recommend creating a `.pierrot` directory in your user folder and placing the binary inside `.pierrot/bin`. After that, add the directory to your environment variables so the `pierrot` command can be accessed from anywhere in your terminal.
+## Rotas dinâmicas
 
-## Simple usage:
-To start a project with the Pierrot architecture, you need to run the following command:
-```bash
-pierrot init <project-name>
+Uma pasta `src/pages/post/[id]/` vira a rota `/post/:id`; o valor é lido com `get.Param("id")`.
+Como o build é estático, o servidor precisa reescrever `/post/42` para `post/[id]/index.html`. Quando o projeto tem rotas dinâmicas, o build gera as regras prontas:
+
+- `_redirects` — Netlify e Cloudflare Pages.
+- `nginx.pierrot.conf` — nginx; coloque `include` dele dentro do bloco `server { ... }`.
+
+Arquivos e pastas que existem de verdade (`/post/new/`) têm prioridade sobre a reescrita.
+
+Limitação: o conteúdo que depende de `get.Param` só aparece depois que o JS roda; o HTML estático dessas páginas sai sem ele.
+
+## Desenvolvimento
+
+```sh
+make test    # go test ./...
+make check   # gofmt
 ```
-This command will create your website/app folders in the following format:
-
-```txt
-project-name/
-├── src/
-│   ├── assets/                     # static files
-│   │   ├── robots.txt              # search engine instructions
-│   │   └── favicon.ico             # website icon
-│   ├── pages/                      # application routes
-│   │   ├── errors/                 # "*" router fallback
-│   │   │   └── index.pierrot       # fallback page template status (404)
-│   │   └── home/                   # the router for "/home" and "/"
-│   │       └── index.pierrot       # page template rendered by Pierrot
-│   └── main.pierrot                # application entry point
-└── setting.pierrot.json            # Pierrot configuration file
-```
-### how start ?
-use this command for development mode:
-```bash
-cd <project-name>
-pierrot dev
-```
-and to build use:
-```bash
-cd <project-name>
-pierrot build
-```
-Remember that these two commands need to be executed using settings.pierrot.json.
-
-
-## Contributing
-
-Refer to the [Project > Contributing](./CONTRIBUTING.md) guide to start contributing to Pierrot.
-
-## License
-
-Refer to the [Project > License](./LICENSE.md) page for information about Pierrot's licensing.

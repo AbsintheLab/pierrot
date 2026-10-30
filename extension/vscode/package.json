@@ -1,0 +1,58 @@
+{
+    "name": "pierrot-lang",
+    "displayName": "Pierrot",
+    "description": "Syntax highlighting, autocomplete e snippets para arquivos .pierrot",
+    "publisher": "viitojooj",
+    "version": "0.3.6",
+    "license": "MIT",
+    "engines": {
+        "vscode": "^1.80.0"
+    },
+    "main": "./extension.js",
+    "activationEvents": [
+        "onLanguage:pierrot"
+    ],
+    "contributes": {
+        "configurationDefaults": {
+            "[pierrot]": {
+                "editor.quickSuggestions": { "other": true, "comments": false, "strings": true },
+                "editor.wordBasedSuggestions": "off"
+            }
+        },
+        "languages": [
+            {
+                "id": "pierrot",
+                "aliases": ["Pierrot", "pierrot"],
+                "extensions": [".pierrot"],
+                "configuration": "./language-configuration.json",
+                "icon": {
+                    "light": "./icons/pierrot-light.svg",
+                    "dark": "./icons/pierrot.svg"
+                }
+            }
+        ],
+        "grammars": [
+            {
+                "language": "pierrot",
+                "scopeName": "source.pierrot",
+                "path": "./syntaxes/pierrot.tmLanguage.json",
+                "embeddedLanguages": {
+                    "source.ts": "typescript",
+                    "text.html.basic": "html"
+                }
+            }
+        ],
+        "snippets": [
+            {
+                "language": "pierrot",
+                "path": "./snippets/pierrot.json"
+            }
+        ],
+        "jsonValidation": [
+            {
+                "fileMatch": "settings.pierrot.json",
+                "url": "./schemas/settings.pierrot.schema.json"
+            }
+        ]
+    }
+}
