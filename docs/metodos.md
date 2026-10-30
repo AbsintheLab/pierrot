@@ -324,6 +324,9 @@ Em uma página:
 ```
 
 - **Props** são as variáveis declaradas com `let nome: tipo;` (sem valor) no componente. Passar uma prop que o componente não declara dá erro.
+- No template do componente, `{nome}` é atalho de `${nome}` para as props declaradas (`<p>{title}</p>`). Só vale para nomes declarados como prop: `{outra}` continua sendo texto, e `${x}` e `@click={f}` não mudam.
+- Uma variável com valor (`let ativo: boolean = false;`) é estado do componente, não prop; use-a no template com `${ativo}`.
+- Uma prop pode ser passada a um evento: `<button @click={copiar(cmd)}>` chama `copiar` com o valor da prop `cmd` da instância.
 - `prop="texto"` passa um texto fixo; `prop={expressão}` passa o valor de uma expressão (função, número, variável).
 - Componentes **não** aceitam `@evento` nem `@bind`. Para reagir a um evento, passe a função como prop.
 - `<Page />` só pode ser usado no layout (`main.pierrot`); é onde a página da rota entra.

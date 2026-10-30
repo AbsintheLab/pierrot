@@ -97,12 +97,38 @@ func (s *loopSpec) iterable(until string) string {
 	return "(()=>{const $r=[];for(const " + s.v + " of " + s.base + "){if(" + until + ")break;$r.push(" + s.v + ")}return $r})()"
 }
 
+// expandPropShorthand aceita {prop} como atalho de ${prop} no template, só para
+// nomes que o próprio arquivo declarou como prop (let nome: tipo;). Não mexe em
+// ${x} nem em @evento={f}, que vêm depois de $ e =.
+func expandPropShorthand(template string, props []entities.Prop) string {
+	if len(props) == 0 || !strings.Contains(template, "{") {
+		return template
+	}
+	names := make(map[string]bool, len(props))
+	for _, p := range props {
+		names[p.Name] = true
+	}
+	var out strings.Builder
+	for i := 0; i < len(template); i++ {
+		if template[i] == '{' && (i == 0 || template[i-1] != '$' && template[i-1] != '=') {
+			if end := strings.IndexByte(template[i:], '}'); end > 0 && names[template[i+1:i+end]] {
+				out.WriteString("$" + template[i:i+end+1])
+				i += end
+				continue
+			}
+		}
+		out.WriteByte(template[i])
+	}
+	return out.String()
+}
+
 func ParseFile(path string, src []byte) (*entities.CodeInput, []entities.Diag) {
 	script, template, scriptLine, diags := SplitScript(path, string(src))
 	code := &entities.CodeInput{Source: path, Meta: map[string]string{}}
 
 	diags = append(diags, parseScript(code, script, scriptLine)...)
 
+	template = expandPropShorthand(template, code.Props)
 	toks, d := Tokenize(path, template, 1)
 	diags = append(diags, d...)
 	tree, d := buildTree(path, toks)
