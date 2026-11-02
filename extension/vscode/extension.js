@@ -9,6 +9,7 @@ const SET = {
   Icon: ['Icon("${1:./assets/favicon.ico}")', 'Favicon (`<link rel="icon">`).'],
   Robots: ['Robots("${1:./assets/robots.txt}")', "Arquivo servido em `/robots.txt`."],
   Llms: ['Llms("${1:./assets/llms.txt}")', "Arquivo servido em `/llms.txt`, com instruções para LLMs."],
+  I18N: ['I18N("${1:./i18n}")', "Pasta com um .json por idioma (pt-br.json, en.json). Cada idioma vira uma rota: `/pt-br/`, `/en/`. No template: `${i18n.chave}`."],
   Default: ["Default(${1:Home})", "Componente importado que atende a rota `/`."],
   Fallback: ["Fallback(${1:Errors})", "Componente servido para rotas inexistentes (404)."]
 };
@@ -75,13 +76,29 @@ function scriptBounds(text) {
   const end = text.indexOf("<\/script>", start);
   return { start, end: end === -1 ? text.length : end };
 }
+function styleBlocks(text) {
+  const out = [];
+  const re = /<style>/g;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    const start = m.index + m[0].length;
+    const close = text.indexOf("</style>", start);
+    const end = close === -1 ? text.length : close;
+    out.push({ start, end });
+    re.lastIndex = end;
+  }
+  return out;
+}
+function inStyle(text, offset) {
+  return styleBlocks(text).some((b) => offset >= b.start && offset <= b.end);
+}
 function scriptSource(text) {
   const b = scriptBounds(text);
   return b ? text.slice(b.start, b.end) : "";
 }
 function componentImports(text) {
   const out = [];
-  const re = /import\s*\{([^}]+)\}\s*from\s*"([^"]+\.pierrot)"/g;
+  const re = /import\s*\{([^}]+)\}\s*from\s*["']([^"']+\.pierrot)["']/g;
   let m;
   while ((m = re.exec(scriptSource(text))) !== null) {
     for (const name of m[1].split(",").map((s) => s.trim()).filter(Boolean)) {
@@ -95,7 +112,7 @@ function componentProps(docUri, file) {
     const abs = path.resolve(path.dirname(docUri.fsPath), file);
     const src = scriptSource(fs.readFileSync(abs, "utf8"));
     const props = [];
-    const re = /^\s*let\s+(\w+)\s*(?::\s*([^=;]+?))?\s*;/gm;
+    const re = /^\s*let\s+(\w+)\s*(?::\s*([^=;\n]+?))?\s*(?:;|$)/gm;
     let m;
     while ((m = re.exec(src)) !== null) props.push({ name: m[1], type: (m[2] || "").trim() });
     return props;
@@ -166,9 +183,9 @@ function scriptSymbols(text, docUri) {
   const vars = [];
   const funcs = [];
   let m;
-  const varRe = /^\s*(?:let|const|var)\s+(\w+)\s*(?::\s*([^=;]+?))?\s*(=|;)/gm;
+  const varRe = /^\s*(?:let|const|var)\s+(\w+)\s*(?::\s*([^=;\n]+?))?\s*(=|;|$)/gm;
   while ((m = varRe.exec(src)) !== null) {
-    vars.push({ name: m[1], type: (m[2] || "").trim(), isProp: m[3] === ";" });
+    vars.push({ name: m[1], type: (m[2] || "").trim(), isProp: m[3] !== "=" });
   }
   const fnRe = /^\s*(?:async\s+)?function\s+(\w+)\s*\(([^)]*)\)/gm;
   while ((m = fnRe.exec(src)) !== null) funcs.push({ name: m[1], params: m[2].trim() });
@@ -253,19 +270,19 @@ function projectLibs(docUri) {
   return [];
 }
 function completeScript(doc, pos, linePrefix, text) {
-  const imp = /\bimport\s+(?:\{[^}]*\}\s+from\s+)?"([^"]*)$/.exec(linePrefix);
-  if (imp && !imp[1].startsWith(".")) {
-    const from = pos.translate(0, -imp[1].length);
+  const imp = /\bimport\s+(?:\{[^}]*\}\s+from\s+)?(["'])([^"']*)$/.exec(linePrefix);
+  if (imp && !imp[2].startsWith(".")) {
+    const from = pos.translate(0, -imp[2].length);
     return projectLibs(doc.uri).map(({ name, version }) => {
       const item = new vscode.CompletionItem(name, K.Module);
       item.detail = `lib ${version}`;
       item.range = new vscode.Range(from, pos);
       item.documentation = md("Instalada com `pierrot get`; fica em `~/pierrot/pkg/mod`.");
       return item;
-    }).concat(pathItems(doc, imp[1], new vscode.Range(from, pos)));
+    }).concat(pathItems(doc, imp[2], new vscode.Range(from, pos)));
   }
   if (imp) {
-    const partial = imp[1];
+    const partial = imp[2];
     const from = pos.translate(0, -(partial.length - (partial.lastIndexOf("/") + 1)));
     return pathItems(doc, partial, new vscode.Range(from, pos));
   }
@@ -286,7 +303,17 @@ function completeScript(doc, pos, linePrefix, text) {
   }
   const braces = /\bimport\s*\{[^}]*$/.exec(linePrefix);
   if (braces) {
-    const from = /\}\s*from\s*["']([^"']+\.(?:ts|js|mjs))["']/.exec(doc.lineAt(pos).text.slice(pos.character));
+    const after = doc.lineAt(pos).text.slice(pos.character);
+    const comp2 = /\}\s*from\s*["']([^"']+)\.pierrot["']/.exec(after);
+    if (comp2) {
+      const base = path.basename(comp2[1]);
+      const name = base.replace(/(?:^|[-_ .]+)(\w)/g, (_, c) => c.toUpperCase());
+      const item = new vscode.CompletionItem(name, K.Class);
+      item.detail = comp2[1] + ".pierrot";
+      item.documentation = md("Componente. Use como `<" + name + " />`.");
+      return [item];
+    }
+    const from = /\}\s*from\s*["']([^"']+\.(?:ts|js|mjs))["']/.exec(after);
     if (!from) return [];
     return tsExports(doc.uri, from[1]).map((e) => {
       const item = new vscode.CompletionItem(e.name, e.kind);
@@ -328,12 +355,116 @@ function openTag(text, offset) {
   if (/^<\w*$/.test(chunk)) return null;
   return /[>]/.test(chunk.replace(/=>/g, "").replace(/\{[^}]*\}/g, "")) ? null : chunk;
 }
+function projectMain(docUri) {
+  let dir = path.dirname(docUri.fsPath);
+  for (let i = 0; i < 8; i++) {
+    try {
+      const cfg = JSON.parse(fs.readFileSync(path.join(dir, "settings.json"), "utf8"));
+      return path.resolve(dir, cfg && cfg.dev && cfg.dev.entry || "./src/main.pierrot");
+    } catch {
+    }
+    const up = path.dirname(dir);
+    if (up === dir) break;
+    dir = up;
+  }
+  return null;
+}
+function flatI18n(v, prefix, out) {
+  if (v && typeof v === "object") {
+    for (const [k, x] of Object.entries(v)) flatI18n(x, prefix ? `${prefix}.${k}` : k, out);
+  } else if (prefix && v !== null && v !== void 0) {
+    out[prefix] = String(v);
+  }
+  return out;
+}
+function i18nLangs(docUri) {
+  const main = projectMain(docUri);
+  if (!main) return null;
+  let src;
+  try {
+    src = fs.readFileSync(main, "utf8");
+  } catch {
+    return null;
+  }
+  const m = /^\s*set\.I18N\(\s*"([^"]+)"\s*\)/m.exec(src);
+  if (!m) return null;
+  const dir = path.resolve(path.dirname(main), m[1]);
+  let files;
+  try {
+    files = fs.readdirSync(dir).sort();
+  } catch {
+    return null;
+  }
+  const langs = [];
+  for (const f of files) {
+    if (!/\.json$/i.test(f)) continue;
+    try {
+      langs.push({ name: f.replace(/\.json$/i, ""), table: flatI18n(JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")), "", {}) });
+    } catch {
+    }
+  }
+  return langs.length ? langs : null;
+}
+const I18N_KEY_AT = /(?:\$\{|=\{)\s*i18n\.([\w.-]*)$/;
+function i18nItems(doc, pos, linePrefix) {
+  const m = I18N_KEY_AT.exec(linePrefix);
+  const langs = m && i18nLangs(doc.uri);
+  if (!langs) return null;
+  const partial = m[1];
+  const dot = partial.lastIndexOf(".");
+  const prefix = dot < 0 ? "" : partial.slice(0, dot + 1);
+  const typed = partial.slice(dot + 1);
+  const segs = new Map();
+  for (const l of langs) {
+    for (const [key, value] of Object.entries(l.table)) {
+      if (!key.startsWith(prefix)) continue;
+      const rest = key.slice(prefix.length);
+      const seg = rest.split(".")[0];
+      const e = segs.get(seg) || { group: false, values: {} };
+      if (rest.includes(".")) e.group = true;
+      else e.values[l.name] = value;
+      segs.set(seg, e);
+    }
+  }
+  const range = new vscode.Range(pos.translate(0, -typed.length), pos);
+  const code = (v) => "`" + String(v).replace(/`/g, "'").replace(/\s+/g, " ") + "`";
+  const items = [];
+  for (const [seg, e] of segs) {
+    const item = new vscode.CompletionItem(seg, e.group ? K.Module : K.Text);
+    item.range = range;
+    if (e.group) {
+      item.insertText = seg + ".";
+      item.detail = "grupo";
+      item.command = { command: "editor.action.triggerSuggest", title: "" };
+    } else {
+      const have = Object.keys(e.values);
+      const missing = langs.map((l) => l.name).filter((n) => !have.includes(n));
+      item.detail = e.values[have[0]];
+      const lines = have.map((n) => `**${n}**: ${code(e.values[n])}`);
+      if (missing.length) lines.push(`⚠ falta em: ${missing.map((n) => "`" + n + ".json`").join(", ")}`);
+      item.documentation = md(lines.join("  \n"));
+    }
+    items.push(item);
+  }
+  return items;
+}
 function completeTemplate(doc, pos, linePrefix, text, offset) {
   const syms = scriptSymbols(text, doc.uri);
   const ev = /@(\w+)=\{(\w*)$/.exec(linePrefix);
   if (ev) return ev[1] === "bind" ? varItems(syms) : funcItems(syms);
+  const keys = i18nItems(doc, pos, linePrefix);
+  if (keys) return keys;
   if (/\$\{[^}]*$/.test(linePrefix) || /(?:^|[^$@\w])\{[^}]*$/.test(linePrefix)) {
-    return [...varItems(syms), ...funcItems(syms)];
+    const extra = [];
+    if (i18nLangs(doc.uri)) {
+      const i18n = new vscode.CompletionItem("i18n", K.Module);
+      i18n.insertText = "i18n.";
+      i18n.detail = "traduções (set.I18N)";
+      i18n.documentation = md("Texto do idioma da p\u00E1gina, vindo dos `.json` de `set.I18N`: `${i18n.chave}`.");
+      i18n.command = { command: "editor.action.triggerSuggest", title: "" };
+      extra.push(i18n);
+    }
+    return [...varItems(syms), ...funcItems(syms), ...extra];
   }
   if (/^\s*@\w*$/.test(linePrefix)) {
     const at = pos.translate(0, -(linePrefix.length - linePrefix.indexOf("@")));
@@ -371,7 +502,7 @@ function completeTemplate(doc, pos, linePrefix, text, offset) {
         for (const p of componentProps(doc.uri, imp.file)) {
           const item = new vscode.CompletionItem(p.name, K.Property);
           item.detail = p.type ? `prop: ${p.type}` : "prop";
-          item.insertText = new vscode.SnippetString(`${p.name}="$1"`);
+          item.insertText = new vscode.SnippetString(/^Ref</.test(p.type) ? `${p.name}={$1}` : `${p.name}="$1"`);
           items.push(item);
         }
       }
@@ -388,7 +519,7 @@ function completeTemplate(doc, pos, linePrefix, text, offset) {
     items.push(page);
     for (const c of componentImports(text)) {
       const props = componentProps(doc.uri, c.file);
-      const attrs = props.map((p, i) => ` ${p.name}="$${i + 1}"`).join("");
+      const attrs = props.map((p, i) => /^Ref</.test(p.type) ? ` ${p.name}={$${i + 1}}` : ` ${p.name}="$${i + 1}"`).join("");
       const item = new vscode.CompletionItem(c.name, K.Class);
       item.insertText = new vscode.SnippetString(`${c.name}${attrs} />`);
       item.detail = c.file;
@@ -400,8 +531,10 @@ function completeTemplate(doc, pos, linePrefix, text, offset) {
   return [];
 }
 const HTML_SCHEME = "pierrot-html";
+const CSS_SCHEME = "pierrot-css";
 const TS_DECLS = `
-declare const set: { Title(v: string): void; Description(v: string): void; Charset(v: string): void; Icon(path: string): void; Robots(path: string): void; Llms(path: string): void; Default(c: unknown): void; Fallback(c: unknown): void };
+type Ref<T> = T;
+declare const set: { Title(v: string): void; Description(v: string): void; Charset(v: string): void; Icon(path: string): void; Robots(path: string): void; Llms(path: string): void; I18N(dir: string): void; Default(c: unknown): void; Fallback(c: unknown): void };
 declare const get: { Path(n: number): string; Param(name: string): string; Status(): string; Dotenv(name: string): string };
 declare const client: { Redirect(url: string): { newTab(): void } };
 declare const time: { Sleep(n: number): { msec(): Promise<void>; sec(): Promise<void>; min(): Promise<void>; hr(): Promise<void>; day(): Promise<void>; week(): Promise<void>; month(): Promise<void>; year(): Promise<void> } };
@@ -433,7 +566,13 @@ function blankBraces(s) {
   }
   return out;
 }
+function cssView(text) {
+  let out = blank(text);
+  for (const b of styleBlocks(text)) out = out.slice(0, b.start) + text.slice(b.start, b.end) + out.slice(b.end);
+  return out;
+}
 function htmlView(text) {
+  for (const b of styleBlocks(text)) text = text.slice(0, b.start) + blank(text.slice(b.start, b.end)) + text.slice(b.end);
   const b = scriptBounds(text);
   const hide = (t) => blankBraces(
     t.replace(/^[ \t]*@(?:for|if|else|endif|end|break)\b.*$/gm, (m) => blank(m)).replace(/^[ \t]*\/\/.*$/gm, (m) => blank(m)).replace(/@\w+=/g, (m) => blank(m))
@@ -441,29 +580,48 @@ function htmlView(text) {
   if (!b) return hide(text);
   return hide(text.slice(0, b.start)) + blank(text.slice(b.start, b.end)) + hide(text.slice(b.end));
 }
+const TS_DIR = path.join(require("os").tmpdir(), "pierrot-ts-view");
 const tsDocs = /* @__PURE__ */ new Map();
-async function tsDoc(doc) {
+const tsBusy = /* @__PURE__ */ new Map();
+function tsFile(doc) {
+  const key = doc.uri.toString();
+  const hash = require("crypto").createHash("sha1").update(key).digest("hex").slice(0, 12);
+  return path.join(TS_DIR, hash + ".ts");
+}
+async function tsDocNow(doc) {
   const content = tsView(doc.getText());
   const key = doc.uri.toString();
   let vd = tsDocs.get(key);
   if (!vd || vd.isClosed) {
-    vd = await vscode.workspace.openTextDocument({ language: "typescript", content });
+    const file = tsFile(doc);
+    fs.mkdirSync(TS_DIR, { recursive: true });
+    fs.writeFileSync(file, content);
+    vd = await vscode.workspace.openTextDocument(vscode.Uri.file(file));
     tsDocs.set(key, vd);
-    return vd;
   }
   if (vd.getText() !== content) {
     const edit = new vscode.WorkspaceEdit();
     edit.replace(vd.uri, new vscode.Range(vd.positionAt(0), vd.positionAt(vd.getText().length)), content);
     await vscode.workspace.applyEdit(edit);
+    await vd.save();
   }
   return vd;
+}
+function tsDoc(doc) {
+  const key = doc.uri.toString();
+  const run = (tsBusy.get(key) || Promise.resolve()).catch(() => {}).then(() => tsDocNow(doc));
+  tsBusy.set(key, run);
+  return run;
+}
+function cssUri(doc) {
+  return vscode.Uri.from({ scheme: CSS_SCHEME, path: "/" + path.basename(doc.uri.path) + ".css", query: doc.uri.toString() });
 }
 function htmlUri(doc) {
   return vscode.Uri.from({ scheme: HTML_SCHEME, path: "/" + path.basename(doc.uri.path) + ".html", query: doc.uri.toString() });
 }
 async function forwardCompletion(doc, pos, region, trigger) {
   try {
-    const target = region === "ts" ? (await tsDoc(doc)).uri : htmlUri(doc);
+    const target = region === "ts" ? (await tsDoc(doc)).uri : region === "css" ? cssUri(doc) : htmlUri(doc);
     const list = await vscode.commands.executeCommand("vscode.executeCompletionItemProvider", target, pos, trigger);
     return list ? list.items : [];
   } catch {
@@ -472,7 +630,7 @@ async function forwardCompletion(doc, pos, region, trigger) {
 }
 async function forwardHover(doc, pos, region) {
   try {
-    const target = region === "ts" ? (await tsDoc(doc)).uri : htmlUri(doc);
+    const target = region === "ts" ? (await tsDoc(doc)).uri : region === "css" ? cssUri(doc) : htmlUri(doc);
     const hovers = await vscode.commands.executeCommand("vscode.executeHoverProvider", target, pos);
     return hovers && hovers[0];
   } catch {
@@ -480,7 +638,7 @@ async function forwardHover(doc, pos, region) {
   }
 }
 function pierrotOnlyScript(linePrefix) {
-  return /\bimport\s+(?:\{[^}]*\}\s+from\s+)?"[^"]*$/.test(linePrefix) || /\bimport\s*\{[^}]*$/.test(linePrefix) || /\b(client\.Redirect|time\.Sleep)\([^)]*\)\.\w*$/.test(linePrefix) || /\bset\.(?:Default|Fallback)\(\s*\w*$/.test(linePrefix) || /\b(set|get|client|time)\.\w*$/.test(linePrefix);
+  return /\bimport\s+(?:\{[^}]*\}\s+from\s+)?["'][^"']*$/.test(linePrefix) || /\bimport\s*\{[^}]*$/.test(linePrefix) || /\b(client\.Redirect|time\.Sleep)\([^)]*\)\.\w*$/.test(linePrefix) || /\bset\.(?:Default|Fallback)\(\s*\w*$/.test(linePrefix) || /\b(set|get|client|time)\.\w*$/.test(linePrefix);
 }
 function pierrotOnlyTemplate(linePrefix) {
   return /@(\w+)=\{(\w*)$/.test(linePrefix) || /\$\{[^}]*$/.test(linePrefix) || /(?:^|[^$@\w])\{[^}]*$/.test(linePrefix) || /^\s*@\w*$/.test(linePrefix);
@@ -506,6 +664,7 @@ function autoCloseTag(e) {
   if (open !== close) return;
   const b = scriptBounds(text);
   if (b && name !== "script" && lt >= b.start && lt <= b.end) return;
+  if (name !== "style" && inStyle(text, lt)) return;
   if (text.slice(offset).startsWith("</" + name)) return;
   editor.insertSnippet(new vscode.SnippetString("$0</" + name + ">"), doc.positionAt(offset), { undoStopBefore: false, undoStopAfter: false });
 }
@@ -520,8 +679,18 @@ function activate(context) {
         return orig ? htmlView(orig.getText()) : "";
       }
     }),
+    vscode.workspace.registerTextDocumentContentProvider(CSS_SCHEME, {
+      onDidChange: changed.event,
+      provideTextDocumentContent(uri) {
+        const orig = vscode.workspace.textDocuments.find((d) => d.uri.toString() === uri.query);
+        return orig ? cssView(orig.getText()) : "";
+      }
+    }),
     vscode.workspace.onDidChangeTextDocument((e) => {
-      if (e.document.languageId === "pierrot") changed.fire(htmlUri(e.document));
+      if (e.document.languageId === "pierrot") {
+        changed.fire(htmlUri(e.document));
+        changed.fire(cssUri(e.document));
+      }
       autoCloseTag(e);
     }),
     vscode.workspace.onDidCloseTextDocument((d) => tsDocs.delete(d.uri.toString()))
@@ -532,6 +701,7 @@ function activate(context) {
       const offset = doc.offsetAt(pos);
       const linePrefix = doc.lineAt(pos).text.slice(0, pos.character);
       const trigger = ctx && ctx.triggerCharacter;
+      if (inStyle(text, offset)) return forwardCompletion(doc, pos, "css", trigger);
       const b = scriptBounds(text);
       if (b && offset >= b.start && offset <= b.end) {
         const own2 = completeScript(doc, pos, linePrefix, text);
@@ -547,8 +717,10 @@ function activate(context) {
   };
   const hover = {
     async provideHover(doc, pos) {
-      const b = scriptBounds(doc.getText());
+      const text = doc.getText();
+      const b = scriptBounds(text);
       const off = doc.offsetAt(pos);
+      if (inStyle(text, off)) return forwardHover(doc, pos, "css");
       return forwardHover(doc, pos, b && off >= b.start && off <= b.end ? "ts" : "html");
     }
   };
@@ -572,5 +744,9 @@ function activate(context) {
   );
 }
 function deactivate() {
+  try {
+    fs.rmSync(TS_DIR, { recursive: true, force: true });
+  } catch {
+  }
 }
 module.exports = { activate, deactivate };

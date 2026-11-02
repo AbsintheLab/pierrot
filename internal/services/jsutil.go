@@ -413,7 +413,13 @@ var apiNames = map[string][2]string{
 var reAPICall = regexp.MustCompile(`\b(get\.(?:Path|Param|Status)|client\.Redirect|time\.Sleep)\(`)
 
 func rewriteAPIs(code string, used map[string]bool) string {
-	code = rewriteLiteralCalls(code, used)
+	return rewriteAPIsLang(code, used, false)
+}
+
+// rewriteAPIsLang é o rewriteAPIs; com i18n ligado, client.Redirect("/x") não
+// vira location.assign direto: passa pelo runtime, que põe o idioma na frente.
+func rewriteAPIsLang(code string, used map[string]bool, i18n bool) string {
+	code = rewriteLiteralCalls(code, used, i18n)
 	mask := jsMask(code)
 	var out strings.Builder
 	last := 0
@@ -463,7 +469,7 @@ var sleepMS = map[string]float64{
 	"msec": 1, "sec": 1e3, "min": 6e4, "hr": 36e5, "day": 864e5, "week": 6048e5, "month": 2592e6, "year": 31536e6,
 }
 
-func rewriteLiteralCalls(code string, used map[string]bool) string {
+func rewriteLiteralCalls(code string, used map[string]bool, i18n bool) string {
 	mask := jsMask(code)
 	ok := func(start int) bool {
 		return !mask[start] && (start == 0 || (code[start-1] != '.' && !isIdentChar(code[start-1])))
@@ -477,7 +483,7 @@ func rewriteLiteralCalls(code string, used map[string]bool) string {
 		}
 		lit := code[m[2]:m[3]]
 		val, good := strValue(lit)
-		if !good || unsafeURL(val) {
+		if !good || unsafeURL(val) || (i18n && strings.HasPrefix(val, "/") && !strings.HasPrefix(val, "//")) {
 			continue
 		}
 		out.WriteString(code[last:m[0]])

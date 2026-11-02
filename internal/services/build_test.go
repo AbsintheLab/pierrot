@@ -142,7 +142,7 @@ func TestBlockedInputs(t *testing.T) {
 		{"href data", `<a href="data:text/html,<b>">x</a>`, "esquema de URL bloqueado"},
 		{"onclick", `<div onclick="x()">x</div>`, "JS inline"},
 		{"srcdoc", `<iframe srcdoc="<b>">x</iframe>`, "srcdoc"},
-		{"style no template", `<style>a{}</style>`, "não é permitido"},
+		{"style com atributos", `<style media="print">a{}</style>`, "não é permitido"},
 		{"componente sem import", `<Nope />`, "não corresponde a nenhum componente"},
 		{"Dotenv dinâmico", "<script>\nlet a = get.Dotenv(nome);\n</script>", "string literal"},
 		{"bind em div", `<div @bind={a}>x</div>`, "@bind só funciona"},

@@ -48,6 +48,9 @@ func Load(root string, settings *entities.Settings) (*entities.Project, []entiti
 		p.Files[path] = code
 
 		for _, f := range append(append([]string{}, code.Css...), code.Scripts...) {
+			if strings.HasPrefix(f, inlineCSSMark) {
+				continue
+			}
 			if _, err := os.Stat(f); err != nil {
 				diags = append(diags, entities.Diag{Pos: entities.Pos{File: path, Line: 1, Col: 1}, Msg: "arquivo importado não existe: " + rel(root, []string{f})[0]})
 			}
@@ -108,6 +111,7 @@ func Load(root string, settings *entities.Settings) (*entities.Project, []entiti
 		visit(pg.File, entities.Pos{File: pg.File, Line: 1, Col: 1})
 		p.Pages = append(p.Pages, pg)
 	}
+	diags = append(diags, loadI18N(p, layout)...)
 	return p, diags
 }
 

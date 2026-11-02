@@ -3,6 +3,7 @@ package entities
 type Page struct {
 	Route string
 	File  string
+	Lang  string
 }
 
 type Project struct {
@@ -12,6 +13,7 @@ type Project struct {
 	SrcDir   string
 	Files    map[string]*CodeInput
 	Pages    []Page
+	I18n     *I18n
 }
 
 type BuildResult struct {

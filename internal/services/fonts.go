@@ -334,6 +334,7 @@ func scanSiteText(p *entities.Project) siteText {
 	}
 	sort.Strings(paths)
 
+	text.WriteString(i18nText(p.I18n) + " ")
 	seenCSS := map[string]bool{}
 	for _, path := range paths {
 		code := p.Files[path]
@@ -372,8 +373,8 @@ func scanSiteText(p *entities.Project) siteText {
 				continue
 			}
 			seenCSS[cssPath] = true
-			if data, err := os.ReadFile(cssPath); err == nil {
-				text.WriteString(cssContentText(string(data)) + " ")
+			if data, err := readCSS(cssPath); err == nil {
+				text.WriteString(cssContentText(data) + " ")
 			}
 		}
 	}
@@ -466,8 +467,8 @@ func googleFamilies(p *entities.Project) map[string]bool {
 				continue
 			}
 			seen[cssPath] = true
-			if data, err := os.ReadFile(cssPath); err == nil {
-				for _, m := range reGoogleImport.FindAllStringSubmatch(string(data), -1) {
+			if data, err := readCSS(cssPath); err == nil {
+				for _, m := range reGoogleImport.FindAllStringSubmatch(data, -1) {
 					for _, n := range familiesOf(m[1]) {
 						out[n] = true
 					}
@@ -663,7 +664,7 @@ func famText(p *entities.Project, trees []pageTree, base string, families map[st
 				continue
 			}
 			seen[cssPath] = true
-			data, err := os.ReadFile(cssPath)
+			data, err := readCSS(cssPath)
 			if err != nil {
 				continue
 			}
@@ -901,7 +902,7 @@ func (b *builder) expandedTrees(layout *entities.CodeInput) []pageTree {
 		if page == nil {
 			continue
 		}
-		pc := &pageCtx{b: b, layout: layout, page: page, seen: map[string]bool{}, meta: map[string]string{}}
+		pc := &pageCtx{b: b, layout: layout, page: page, lang: pg.Lang, seen: map[string]bool{}, meta: map[string]string{}}
 		pc.register(layout, false)
 		tree := pc.expand(layout, layout.Template, nil)
 		css := map[string]bool{}

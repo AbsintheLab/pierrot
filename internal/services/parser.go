@@ -14,7 +14,7 @@ var (
 	reFileImport  = regexp.MustCompile(`^\s*import\s+["']([^"']+)["']\s*;?\s*$`)
 	reCompImport  = regexp.MustCompile(`^\s*import\s*\{([^}]*)\}\s*from\s*["']([^"']+\.pierrot)["']\s*;?\s*$`)
 	reSetCall     = regexp.MustCompile(`^\s*set\.(\w+)\((.*)\)\s*;?\s*$`)
-	rePropDecl    = regexp.MustCompile(`^\s*let\s+([A-Za-z_$][\w$]*)\s*(?::\s*([^=;]+?))?\s*;\s*$`)
+	rePropDecl    = regexp.MustCompile(`^\s*let\s+([A-Za-z_$][\w$]*)\s*(?::\s*([^=;]+?))?\s*;?\s*$`)
 	reRelSpecifer = regexp.MustCompile(`(\bfrom\s*|\bimport\s*\(?\s*|\bimport\s+)(["'])(\.{1,2}/[^"']*)(["'])`)
 	reForArgs     = regexp.MustCompile(`^([A-Za-z_$][\w$]*)\s+in\s+(.+)$`)
 	reIntLit      = regexp.MustCompile(`^-?\d+$`)
@@ -97,12 +97,74 @@ func (s *loopSpec) iterable(until string) string {
 	return "(()=>{const $r=[];for(const " + s.v + " of " + s.base + "){if(" + until + ")break;$r.push(" + s.v + ")}return $r})()"
 }
 
+// expandPropShorthand aceita {prop} como atalho de ${prop} no template, só para
+// nomes que o próprio arquivo declarou como prop (let nome: tipo;). Não mexe em
+// ${x} nem em @evento={f}, que vêm depois de $ e =.
+func expandPropShorthand(template string, props []entities.Prop) string {
+	if !strings.Contains(template, "{") {
+		return template
+	}
+	names := make(map[string]bool, len(props))
+	for _, p := range props {
+		names[p.Name] = true
+	}
+	var out strings.Builder
+	for i := 0; i < len(template); i++ {
+		if template[i] == '{' && (i == 0 || template[i-1] != '$' && template[i-1] != '=') {
+			if end := strings.IndexByte(template[i:], '}'); end > 0 && (names[template[i+1:i+end]]) {
+				out.WriteString("$" + template[i:i+end+1])
+				i += end
+				continue
+			}
+		}
+		out.WriteByte(template[i])
+	}
+	return out.String()
+}
+
+// reLocalCSSImport pega @import "./x.css" e @import url("./x.css") sem
+// condição (media, layer...) depois do caminho.
+var reLocalCSSImport = regexp.MustCompile(`@import\s+(?:url\(\s*)?["']([^"']+)["']\s*\)?\s*;`)
+
+// localCSSImports tira de um bloco <style> os @import de arquivos locais e os
+// devolve como caminhos absolutos, como se fossem import "./x.css" no script.
+// URLs (http, https, //, data:) ficam no CSS.
+func localCSSImports(css, dir string) (string, []string) {
+	var files []string
+	css = reLocalCSSImport.ReplaceAllStringFunc(css, func(m string) string {
+		p := reLocalCSSImport.FindStringSubmatch(m)[1]
+		if strings.HasPrefix(p, "//") || strings.Contains(p, ":") {
+			return m
+		}
+		files = append(files, absPath(dir, p))
+		return ""
+	})
+	return css, files
+}
+
+// refType separa Ref<tipo> em (tipo, true).
+func refType(t string) (string, bool) {
+	if strings.HasPrefix(t, "Ref<") && strings.HasSuffix(t, ">") {
+		return strings.TrimSpace(t[len("Ref<") : len(t)-1]), true
+	}
+	return t, false
+}
+
 func ParseFile(path string, src []byte) (*entities.CodeInput, []entities.Diag) {
 	script, template, scriptLine, diags := SplitScript(path, string(src))
 	code := &entities.CodeInput{Source: path, Meta: map[string]string{}}
 
 	diags = append(diags, parseScript(code, script, scriptLine)...)
 
+	styles, template, d := SplitStyle(path, template)
+	diags = append(diags, d...)
+	for _, c := range styles {
+		c, files := localCSSImports(c, filepath.Dir(path))
+		code.Css = append(code.Css, files...)
+		code.Css = append(code.Css, inlineCSSMark+c)
+	}
+
+	template = expandPropShorthand(template, code.Props)
 	toks, d := Tokenize(path, template, 1)
 	diags = append(diags, d...)
 	tree, d := buildTree(path, toks)
@@ -143,7 +205,8 @@ func parseScript(code *entities.CodeInput, script string, firstLine int) []entit
 			continue
 		}
 		if m := rePropDecl.FindStringSubmatch(line); m != nil {
-			code.Props = append(code.Props, entities.Prop{Name: m[1], Type: strings.TrimSpace(m[2])})
+			typ, ref := refType(strings.TrimSpace(m[2]))
+			code.Props = append(code.Props, entities.Prop{Name: m[1], Type: typ, Ref: ref})
 			continue
 		}
 		keep = append(keep, line)

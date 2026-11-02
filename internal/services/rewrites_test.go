@@ -65,7 +65,7 @@ func TestFallbackScriptIn404(t *testing.T) {
 	if !ok {
 		t.Fatal("404.html não foi gerado")
 	}
-	script := fallbackScript(res404Pages())
+	script := fallbackScript(res404Pages(), nil)
 	if script == "" || !strings.Contains(doc, "<script>"+script+"</script>") {
 		t.Fatalf("404.html sem o script de fallback:\n%s", doc)
 	}

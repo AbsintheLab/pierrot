@@ -37,8 +37,14 @@ const safeUrl = (u) => {
   return !m || /^(https?|mailto|tel)$/i.test(m[1]) ? u : "#";
 };
 const URL_ATTRS = /^(href|src|action|formaction|xlink:href|poster|data|cite)$/;
+const langUrl = (u) => {
+  if (!cfg || !cfg.langs || !/^\/(?![\/\\])/.test(u)) return u;
+  const seg = u.slice(1).split(/[\/?#]/)[0];
+  const last = u.split(/[?#]/)[0].split("/").pop();
+  return cfg.langs.includes(seg) || last.includes(".") ? u : "/" + cfg.lang + u;
+};
 export const cRedirect = (url) => {
-  const u = safeUrl(url);
+  const u = langUrl(safeUrl(url));
   let tab = false;
   queueMicrotask(() => {
     if (!tab) location.assign(u);

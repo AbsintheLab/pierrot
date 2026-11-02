@@ -22,7 +22,7 @@ var urlAttrs = map[string]bool{
 
 var stringMeta = map[string]bool{
 	"Title": true, "Description": true, "Charset": true,
-	"Icon": true, "Robots": true, "Llms": true,
+	"Icon": true, "Robots": true, "Llms": true, "I18N": true,
 }
 
 func unsafeURL(v string) bool {
@@ -60,6 +60,9 @@ func Analyze(p *entities.Project) []entities.Diag {
 		if n := len(reDotenvAny.FindAllString(code.Script, -1)); n != len(reDotenvStrict.FindAllString(code.Script, -1)) {
 			diags = append(diags, entities.Diag{Pos: entities.Pos{File: path, Line: 1, Col: 1}, Msg: `get.Dotenv só aceita uma string literal entre aspas duplas: get.Dotenv("NOME")`})
 		}
+		if reI18nWord.MatchString(code.Script) {
+			diags = append(diags, entities.Diag{Pos: entities.Pos{File: path, Line: 1, Col: 1}, Msg: "i18n só funciona no template (${i18n.chave}); no <script> use texto fixo"})
+		}
 		for _, bad := range unknownAPI(code.Script) {
 			diags = append(diags, entities.Diag{Pos: entities.Pos{File: path, Line: 1, Col: 1}, Msg: bad + " não existe (get: Path, Param, Status, Dotenv; client: Redirect; time: Sleep)"})
 		}
@@ -81,6 +84,7 @@ func Analyze(p *entities.Project) []entities.Diag {
 					diags = append(diags, entities.Diag{Pos: n.Pos, Msg: bad + " não existe (get: Path, Param, Status, Dotenv; client: Redirect; time: Sleep)"})
 				}
 			}
+			diags = append(diags, analyzeI18n(p, code, n)...)
 			switch n.Kind {
 			case entities.NodeComponent:
 				diags = append(diags, analyzeComponent(p, code, n)...)
@@ -134,13 +138,30 @@ func analyzeComponent(p *entities.Project, code *entities.CodeInput, n *entities
 		return []entities.Diag{{Pos: n.Pos, Msg: "tag <" + n.Tag + " /> não corresponde a nenhum componente importado"}}
 	}
 	props := map[string]bool{}
+	passed := map[string]bool{}
+	for _, a := range n.Attrs {
+		if a.Kind != entities.AttrEvent {
+			passed[a.Name] = true
+		}
+	}
 	for _, pr := range target.Props {
 		props[pr.Name] = true
+		if pr.Ref && !passed[pr.Name] {
+			diags = append(diags, entities.Diag{Pos: n.Pos, Msg: "<" + n.Tag + " /> precisa da prop \"" + pr.Name + "\" (Ref): passe uma variável, " + pr.Name + "={variavel}"})
+		}
+	}
+	refs := map[string]bool{}
+	for _, pr := range target.Props {
+		refs[pr.Name] = pr.Ref
 	}
 	for _, a := range n.Attrs {
 		switch {
-		case a.Kind == entities.AttrEvent || a.Kind == entities.AttrBind:
-			diags = append(diags, entities.Diag{Pos: a.Pos, Msg: "componentes não aceitam @" + a.Name + "; passe a função como prop"})
+		case props[a.Name] && refs[a.Name] && (a.Kind != entities.AttrExpr || !reIdentPath.MatchString(a.Expr)):
+			diags = append(diags, entities.Diag{Pos: a.Pos, Msg: "a prop \"" + a.Name + "\" de <" + n.Tag + " /> é Ref e precisa de uma variável: " + a.Name + "={variavel}"})
+		case a.Kind == entities.AttrEvent:
+			// @evento num componente é repassado ao(s) elemento(s) raiz dele
+		case a.Kind == entities.AttrBind:
+			diags = append(diags, entities.Diag{Pos: a.Pos, Msg: "componentes não aceitam @" + a.Name + "; passe a variável como prop Ref"})
 		case !props[a.Name]:
 			diags = append(diags, entities.Diag{Pos: a.Pos, Msg: "<" + n.Tag + " /> não declara a prop \"" + a.Name + "\" (declare com: let " + a.Name + ": tipo;)"})
 		}
@@ -189,4 +210,48 @@ func walkNodes(nodes []*entities.Node, fn func(*entities.Node)) {
 		walkNodes(n.Children, fn)
 		walkNodes(n.Else, fn)
 	}
+}
+
+// analyzeI18n confere o uso de ${i18n.chave}: só sozinho, só como texto ou
+// valor de atributo, e a chave precisa existir em todos os idiomas.
+func analyzeI18n(p *entities.Project, code *entities.CodeInput, n *entities.Node) []entities.Diag {
+	var diags []entities.Diag
+	bad := func(pos entities.Pos, where string) {
+		diags = append(diags, entities.Diag{Pos: pos, Msg: "i18n não pode ser usado " + where + "; use ${i18n.chave} sozinho no texto ou no valor de um atributo"})
+	}
+	key := func(pos entities.Pos, expr string) {
+		if !reI18nWord.MatchString(expr) {
+			return
+		}
+		if _, ok := i18nKeyOf(expr); !ok {
+			bad(pos, "dentro de uma expressão ("+strings.TrimSpace(expr)+")")
+			return
+		}
+		diags = append(diags, checkI18n(p, code, &entities.Node{Pos: pos}, expr)...)
+	}
+	switch n.Kind {
+	case entities.NodeInterp:
+		key(n.Pos, n.Text)
+	case entities.NodeIf, entities.NodeFor:
+		if reI18nWord.MatchString(n.Text) {
+			bad(n.Pos, "em @if/@for")
+		}
+	}
+	for _, a := range n.Attrs {
+		switch a.Kind {
+		case entities.AttrInterp:
+			for _, part := range a.Parts {
+				if part.Expr {
+					key(a.Pos, part.Text)
+				}
+			}
+		case entities.AttrExpr:
+			key(a.Pos, a.Expr)
+		case entities.AttrEvent, entities.AttrBind:
+			if reI18nWord.MatchString(a.Expr) {
+				bad(a.Pos, "em @"+a.Name)
+			}
+		}
+	}
+	return diags
 }
