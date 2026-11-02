@@ -113,6 +113,27 @@ func TestI18NRootRedirectAndDefault404(t *testing.T) {
 	}
 }
 
+func TestI18NPerLanguage404(t *testing.T) {
+	res, diags := projectWith(t, i18nSite(`<p>${i18n.oi}</p>`, nil), nil)
+	if len(diags) > 0 {
+		t.Fatalf("diags: %v", diags)
+	}
+	def, ok := outputAt(res, "", "404.html")
+	if !ok || !strings.Contains(def, "lang=en") {
+		t.Fatalf("404.html raiz deveria estar no idioma padrão: %s", def)
+	}
+	if !strings.Contains(def, `/404.html?_p=`) {
+		t.Errorf("404.html raiz deveria encaminhar para o 404 do idioma do caminho: %s", def)
+	}
+	pt, ok := outputAt(res, "pt-br", "404.html")
+	if !ok || !strings.Contains(pt, "lang=pt-br") {
+		t.Fatalf("faltou o pt-br/404.html: %s", pt)
+	}
+	if !strings.Contains(pt, "history.replaceState") {
+		t.Errorf("pt-br/404.html deveria devolver o caminho original à barra de endereço: %s", pt)
+	}
+}
+
 func TestI18NDynamicRoutesGetLanguagePrefix(t *testing.T) {
 	extra := map[string]string{"src/pages/post/[id]/index.pierrot": "<script>\n let id = get.Param(\"id\");\n</script><p>${i18n.post} ${id}</p>"}
 	res, diags := projectWith(t, i18nSite(`<p>x</p>`, extra), nil)

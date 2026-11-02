@@ -72,6 +72,11 @@ func (s *site) lookup(urlPath string) (key string, status int) {
 			return r.key, http.StatusOK
 		}
 	}
+	if first, _, _ := strings.Cut(p, "/"); first != "" {
+		if _, ok := s.files[first+"/404.html"]; ok {
+			return first + "/404.html", http.StatusNotFound
+		}
+	}
 	if _, ok := s.files["404.html"]; ok {
 		return "404.html", http.StatusNotFound
 	}
