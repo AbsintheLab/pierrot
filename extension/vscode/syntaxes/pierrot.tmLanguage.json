@@ -284,7 +284,7 @@
             "contentName": "meta.embedded.expression.pierrot",
             "patterns": [
                 {
-                    "include": "source.ts#expression"
+                    "include": "source.ts"
                 }
             ]
         }
