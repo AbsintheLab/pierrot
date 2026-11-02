@@ -260,8 +260,8 @@
             ]
         },
         "event-attr": {
-            "match": "(@)(\\w+)(=)(\\{)(\\w+)(\\})",
-            "captures": {
+            "begin": "(@)(\\w+)(=)(\\{)",
+            "beginCaptures": {
                 "1": {
                     "name": "keyword.control.pierrot"
                 },
@@ -273,14 +273,20 @@
                 },
                 "4": {
                     "name": "punctuation.section.embedded.begin.pierrot"
-                },
-                "5": {
-                    "name": "entity.name.function.pierrot"
-                },
-                "6": {
+                }
+            },
+            "end": "(\\})",
+            "endCaptures": {
+                "1": {
                     "name": "punctuation.section.embedded.end.pierrot"
                 }
-            }
+            },
+            "contentName": "meta.embedded.expression.pierrot",
+            "patterns": [
+                {
+                    "include": "source.ts#expression"
+                }
+            ]
         }
     }
 }
