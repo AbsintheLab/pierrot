@@ -3,7 +3,7 @@
     "displayName": "Pierrot",
     "description": "Syntax highlighting, autocomplete e snippets para arquivos .pierrot",
     "publisher": "viitojooj",
-    "version": "0.3.12",
+    "version": "0.3.13",
     "license": "MIT",
     "engines": {
         "vscode": "^1.80.0"
