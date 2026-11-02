@@ -20,6 +20,9 @@ type Import struct {
 type Prop struct {
 	Name string
 	Type string
+	// Ref marca a prop declarada como Ref<tipo>: a página passa o nome de uma
+	// variável sua (prop={nome}) e o componente a liga com @bind.
+	Ref bool
 }
 
 type CodeOutput struct {

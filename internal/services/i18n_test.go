@@ -50,7 +50,7 @@ func diagText(diags []entities.Diag) string {
 }
 
 func TestI18NBuildsOnePagePerLanguage(t *testing.T) {
-	res, diags := projectWith(t, i18nSite(`<h1 title="{i18n.oi}">{i18n.oi}</h1><a>{i18n.menu.sobre}</a>`, nil), nil)
+	res, diags := projectWith(t, i18nSite(`<h1 title="${i18n.oi}">${i18n.oi}</h1><a>${i18n.menu.sobre}</a>`, nil), nil)
 	if len(diags) > 0 {
 		t.Fatalf("diags: %v", diags)
 	}
@@ -92,7 +92,7 @@ func TestI18NBuildsOnePagePerLanguage(t *testing.T) {
 }
 
 func TestI18NRootRedirectAndDefault404(t *testing.T) {
-	res, diags := projectWith(t, i18nSite(`<p>{i18n.oi}</p>`, nil), nil)
+	res, diags := projectWith(t, i18nSite(`<p>${i18n.oi}</p>`, nil), nil)
 	if len(diags) > 0 {
 		t.Fatalf("diags: %v", diags)
 	}
@@ -114,7 +114,7 @@ func TestI18NRootRedirectAndDefault404(t *testing.T) {
 }
 
 func TestI18NDynamicRoutesGetLanguagePrefix(t *testing.T) {
-	extra := map[string]string{"src/pages/post/[id]/index.pierrot": "<script>\n let id = get.Param(\"id\");\n</script><p>{i18n.post} ${id}</p>"}
+	extra := map[string]string{"src/pages/post/[id]/index.pierrot": "<script>\n let id = get.Param(\"id\");\n</script><p>${i18n.post} ${id}</p>"}
 	res, diags := projectWith(t, i18nSite(`<p>x</p>`, extra), nil)
 	if len(diags) > 0 {
 		t.Fatalf("diags: %v", diags)
@@ -138,10 +138,10 @@ func TestI18NErrors(t *testing.T) {
 		extra map[string]string
 		want  string
 	}{
-		{"chave que falta em um idioma", `<p>{i18n.so_pt}</p>`, map[string]string{"src/i18n/pt-br.json": `{"so_pt": "x"}`, "src/i18n/en.json": `{}`}, "i18n.so_pt não existe em en.json"},
-		{"chave que não existe", `<p>{i18n.nada}</p>`, nil, "i18n.nada não existe em en.json"},
-		{"grupo no lugar da chave", `<p>{i18n.menu}</p>`, nil, "é um grupo"},
-		{"sem set.I18N", `<p>{i18n.oi}</p>`, map[string]string{"src/main.pierrot": strings.Replace(i18nLayout, "set.I18N(\"./i18n\");", "", 1)}, "defina set.I18N"},
+		{"chave que falta em um idioma", `<p>${i18n.so_pt}</p>`, map[string]string{"src/i18n/pt-br.json": `{"so_pt": "x"}`, "src/i18n/en.json": `{}`}, "i18n.so_pt não existe em en.json"},
+		{"chave que não existe", `<p>${i18n.nada}</p>`, nil, "i18n.nada não existe em en.json"},
+		{"grupo no lugar da chave", `<p>${i18n.menu}</p>`, nil, "é um grupo"},
+		{"sem set.I18N", `<p>${i18n.oi}</p>`, map[string]string{"src/main.pierrot": strings.Replace(i18nLayout, "set.I18N(\"./i18n\");", "", 1)}, "defina set.I18N"},
 		{"no script", "<script>\n let a = i18n.oi;\n</script><p>x</p>", nil, "só funciona no template"},
 		{"em expressão", `<p>${i18n.oi + 1}</p>`, nil, "dentro de uma expressão"},
 		{"em @if", "<script>\n let a = 1;\n</script>@if i18n.oi\n<p>x</p>\n@end", nil, "em @if/@for"},
@@ -159,7 +159,7 @@ func TestI18NErrors(t *testing.T) {
 
 func TestI18NTranslatesComponentProps(t *testing.T) {
 	extra := map[string]string{
-		"src/components/card.pierrot": "<script>\n let titulo: string;\n</script><b title=\"{i18n.menu.sobre}\">{titulo}</b>",
+		"src/components/card.pierrot": "<script>\n let titulo: string;\n</script><b title=\"${i18n.menu.sobre}\">{titulo}</b>",
 	}
 	home := "<script>\n import { Card } from \"../../components/card.pierrot\";\n</script><Card titulo={i18n.oi} />"
 	res, diags := projectWith(t, i18nSite(home, extra), nil)
@@ -190,7 +190,7 @@ func TestNoI18NLeavesRoutesAlone(t *testing.T) {
 // existem numa tradução (ŵ, ß, ç) precisam entrar, senão a fonte sai sem eles.
 func TestI18NFeedsFontSubset(t *testing.T) {
 	root := t.TempDir()
-	for name, content := range i18nSite(`<p>{i18n.oi}</p>`, map[string]string{
+	for name, content := range i18nSite(`<p>${i18n.oi}</p>`, map[string]string{
 		"src/i18n/cy.json": `{"oi": "Croeso ŵ"}`,
 		"src/i18n/de.json": `{"oi": "Straße"}`,
 	}) {

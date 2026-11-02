@@ -89,7 +89,7 @@ Copia o arquivo para `robots.txt` na raiz do build. Só vale no layout (`main.pi
 Copia o arquivo para `llms.txt` na raiz do build. Só vale no layout.
 
 ### `set.I18N(pasta)`
-Liga o site multi-idioma: cada `.json` da pasta vira um idioma e uma rota (`pt-br.json` → `/pt-br/`), e `{i18n.chave}` no template é traduzido no build. Só vale no layout. Veja [i18n](./i18n.md).
+Liga o site multi-idioma: cada `.json` da pasta vira um idioma e uma rota (`pt-br.json` → `/pt-br/`), e `${i18n.chave}` no template é traduzido no build. Só vale no layout. Veja [i18n](./i18n.md).
 
 ### `set.Default(Página)`
 Página da rota `/`. O argumento é o nome de um componente **importado** no mesmo arquivo; se não foi importado, o build dá erro. Só vale no layout.
@@ -244,6 +244,14 @@ Liga uma função a um evento do navegador. O nome é o do evento sem o `on`: `@
 <button @click={salvar}>Salvar</button>
 ```
 
+Também vale chamar a função com argumentos (roda só no evento) e escrever o nome no estilo `@onClick`:
+
+```pierrot
+<button @onClick={ir("/lambda")}>Lambda</button>
+```
+
+Num **componente**, o `@evento` é repassado ao(s) elemento(s) raiz dele: `<Card @click={ir("/lambda")} />`. Se o componente não tem elemento raiz, o build dá erro.
+
 Atributos `onclick=` e semelhantes são **proibidos** (a CSP os bloqueia); o build dá erro e sugere o `@`.
 
 ### `@bind={variável}`
@@ -329,6 +337,20 @@ Em uma página:
 
 - **Props** são as variáveis declaradas com `let nome: tipo;` (sem valor) no componente. Passar uma prop que o componente não declara dá erro.
 - No template do componente, `{nome}` é atalho de `${nome}` para as props declaradas (`<p>{title}</p>`). Só vale para nomes declarados como prop: `{outra}` continua sendo texto, e `${x}` e `@click={f}` não mudam.
+- **Props de referência** (`let valor: Ref<string>;`): em vez de um valor, a página passa o **nome de uma variável sua** (`valor={nome}`), e o componente a liga com `@bind`. É uma troca feita no build (`@bind={valor}` vira `@bind={nome}`), não um ponteiro em tempo de execução. Passar texto fixo ou uma expressão (`valor="abc"`, `valor={a + 1}`) ou esquecer a prop dá erro de build. Para guardar dois valores, declare duas props:
+
+  ```pierrot
+  <!-- form.pierrot -->
+  <script>
+      let nome: Ref<string>;
+      let email: Ref<string>;
+  </script>
+  <input @bind={nome}>
+  <input type="email" @bind={email}>
+
+  <!-- página -->
+  <Form nome={n} email={e} />
+  ```
 - Uma variável com valor (`let ativo: boolean = false;`) é estado do componente, não prop; use-a no template com `${ativo}`.
 - Uma prop pode ser passada a um evento: `<button @click={copiar(cmd)}>` chama `copiar` com o valor da prop `cmd` da instância.
 - `prop="texto"` passa um texto fixo; `prop={expressão}` passa o valor de uma expressão (função, número, variável).
@@ -350,6 +372,24 @@ Em uma página:
 ```
 
 - CSS: classes sem uso na página são removidas do build.
+
+### `<style>`
+
+Além de importar um `.css`, dá para escrever o CSS no próprio arquivo, em um bloco `<style>` (sem atributos) no template de uma página, layout ou componente:
+
+```pierrot
+<input class="campo" placeholder="${placeholder}">
+
+<style>
+    .campo { background-color: black; }
+</style>
+```
+
+- Vale como um `import "./arquivo.css"`: é global (não fica restrito ao componente), entra no mesmo bundle e passa pela mesma purga e minificação.
+- Pode haver vários blocos `<style>` no mesmo arquivo.
+- `@import "./outro.css";` (ou `@import url("./outro.css");`) dentro do `<style>` junta o arquivo ao bundle, como um `import "./outro.css"` no `<script>`. O caminho é relativo ao `.pierrot`; se o arquivo não existe, o build dá erro. `@import` de URL (`https://...`) continua virando um `<link>`. `@import` com condição (`@import "x.css" screen;`) não é resolvido.
+- Dentro do `<style>` só vale CSS. `${}` e `@diretivas` não são interpretados ali.
+- `<style media="print">` e outros atributos dão erro de build.
 - Libs npm: instale com `pierrot get nome`. O projeto só pode importar o que está em `settings.lib`.
 
 ---

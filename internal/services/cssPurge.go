@@ -1,6 +1,7 @@
 package services
 
 import (
+	"os"
 	"regexp"
 	"strings"
 
@@ -253,6 +254,20 @@ func preludeEnd(css string, i int) int {
 		}
 	}
 	return i
+}
+
+// inlineCSSMark prefixa, em CodeInput.Css, o CSS que veio de um bloco <style>
+// (em vez do caminho de um .css importado).
+const inlineCSSMark = "\x00"
+
+// readCSS devolve o conteúdo de um item de CodeInput.Css: o próprio texto, se
+// veio de <style>, ou o arquivo .css.
+func readCSS(item string) (string, error) {
+	if strings.HasPrefix(item, inlineCSSMark) {
+		return item[len(inlineCSSMark):], nil
+	}
+	data, err := os.ReadFile(item)
+	return string(data), err
 }
 
 func hoistImports(css string) string {

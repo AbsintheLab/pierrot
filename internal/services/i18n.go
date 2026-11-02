@@ -194,17 +194,30 @@ func i18nText(i *entities.I18n) string {
 	return b.String()
 }
 
+// pickLangJS declara L (idiomas) e D (o idioma do navegador, ou o padrão).
+func pickLangJS(i *entities.I18n) string {
+	langs, _ := json.Marshal(i.Langs)
+	def, _ := json.Marshal(i.Default)
+	return `var L=` + string(langs) + `,D=` + string(def) +
+		`;for(var l of navigator.languages||[navigator.language]){l=String(l).toLowerCase();` +
+		`var m=L.find(function(x){return x.toLowerCase()==l})||L.find(function(x){return x.toLowerCase().split("-")[0]==l.split("-")[0]});` +
+		`if(m){D=m;break}}`
+}
+
+// langGuardJS roda no 404.html: um caminho sem idioma (/sobre) vai para o
+// mesmo caminho no idioma do navegador (/pt-br/sobre). Só se o caminho já
+// tem idioma o 404 é de verdade e o resto (rest) roda. Termina em "}else{";
+// quem usa fecha com "}".
+func langGuardJS(i *entities.I18n) string {
+	return pickLangJS(i) + `var q=location.pathname;if(L.indexOf(q.split("/")[1])<0){location.replace("/"+D+q+location.search+location.hash)}else{`
+}
+
 // rootRedirect é o index.html da raiz: escolhe o idioma do navegador e vai
 // para /<idioma>/. Sem JS, o <noscript> leva ao idioma padrão e os links
 // deixam o visitante e os buscadores escolherem.
 func (b *builder) rootRedirect() {
 	i := b.p.I18n
-	langs, _ := json.Marshal(i.Langs)
-	def, _ := json.Marshal(i.Default)
-	script := `var L=` + string(langs) + `,D=` + string(def) +
-		`;for(var l of navigator.languages||[navigator.language]){l=String(l).toLowerCase();` +
-		`var m=L.find(function(x){return x.toLowerCase()==l})||L.find(function(x){return x.toLowerCase().split("-")[0]==l.split("-")[0]});` +
-		`if(m){D=m;break}}location.replace("/"+D+"/")`
+	script := pickLangJS(i) + `location.replace("/"+D+"/")`
 	policy := "default-src 'none';base-uri 'none';script-src " + sha256Source(script) + ";img-src data:"
 	var h strings.Builder
 	h.WriteString("<!doctype html><meta charset=UTF-8><meta name=viewport content=\"width=device-width,initial-scale=1\">")

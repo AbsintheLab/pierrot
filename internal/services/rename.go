@@ -1,7 +1,6 @@
 package services
 
 import (
-	"os"
 	"regexp"
 	"sort"
 	"strings"
@@ -223,8 +222,8 @@ func buildNameTable(p *entities.Project) *nameTable {
 				continue
 			}
 			seenCSS[cssPath] = true
-			if data, err := os.ReadFile(cssPath); err == nil {
-				s.css(string(data))
+			if data, err := readCSS(cssPath); err == nil {
+				s.css(data)
 			}
 		}
 	}

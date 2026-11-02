@@ -3,7 +3,7 @@
     "displayName": "Pierrot",
     "description": "Syntax highlighting, autocomplete e snippets para arquivos .pierrot",
     "publisher": "viitojooj",
-    "version": "0.3.7",
+    "version": "0.3.12",
     "license": "MIT",
     "engines": {
         "vscode": "^1.80.0"
@@ -38,6 +38,7 @@
                 "path": "./syntaxes/pierrot.tmLanguage.json",
                 "embeddedLanguages": {
                     "source.ts": "typescript",
+                    "source.css": "css",
                     "text.html.basic": "html"
                 }
             }

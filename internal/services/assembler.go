@@ -154,17 +154,24 @@ func dynamicRoutes(pages []entities.Page) []string {
 // hospedagem estática, inclusive sem reescrita (GitHub Pages): o 404.html
 // reconhece /post/42 e manda para post/[id]/ levando o caminho original em
 // ?_p=, que o runtime devolve à barra de endereço antes de ler os parâmetros.
-func fallbackScript(pages []entities.Page) string {
+func fallbackScript(pages []entities.Page, i18n *entities.I18n) string {
 	routes := dynamicRoutes(pages)
+	guard, end := "", ""
+	if i18n != nil {
+		guard, end = langGuardJS(i18n), "}"
+	}
 	if len(routes) == 0 {
-		return ""
+		if guard == "" {
+			return ""
+		}
+		return guard + end
 	}
 	var rules []string
 	for _, route := range routes {
 		rules = append(rules, "["+jsPattern(route)+`,"`+route+`/"]`)
 	}
-	return "var p=location.pathname;for(var r of[" + strings.Join(rules, ",") +
-		`])if(r[0].test(p)){location.replace(r[1]+"?_p="+encodeURIComponent(p+location.search+location.hash));break}`
+	return guard + "var p=location.pathname;for(var r of[" + strings.Join(rules, ",") +
+		`])if(r[0].test(p)){location.replace(r[1]+"?_p="+encodeURIComponent(p+location.search+location.hash));break}` + end
 }
 
 func jsPattern(route string) string {
@@ -347,7 +354,7 @@ func (b *builder) page(layout *entities.CodeInput, pg entities.Page) {
 
 	body := em.html.String()
 	if pg.Route == "404" {
-		if fb := fallbackScript(b.p.Pages); fb != "" && canInline(fb, "script") {
+		if fb := fallbackScript(b.p.Pages, b.p.I18n); fb != "" && canInline(fb, "script") {
 			body = "<script>" + fb + "</script>" + body
 			scriptSrc = append(scriptSrc, sha256Source(fb))
 		}
@@ -496,7 +503,7 @@ func (pc *pageCtx) expand(file *entities.CodeInput, nodes []*entities.Node, prop
 
 		case entities.NodeElement:
 			c := *n
-			c.Attrs = substAttrs(pc.i18nAttrs(n.Attrs), props, repl)
+			c.Attrs = pc.langHref(n.Tag, substAttrs(pc.i18nAttrs(n.Attrs), props, repl))
 			c.Children = pc.expand(file, n.Children, props)
 			out = append(out, &c)
 
@@ -532,7 +539,13 @@ func (pc *pageCtx) component(file *entities.CodeInput, n *entities.Node, props m
 	pc.register(target, true)
 
 	passed := map[string]propVal{}
+	var events []entities.Attr
 	for _, a := range pc.i18nAttrs(n.Attrs) {
+		if a.Kind == entities.AttrEvent {
+			a.Expr = replaceIdents(a.Expr, repl)
+			events = append(events, a)
+			continue
+		}
 		passed[a.Name] = attrToProp(a, props, repl)
 	}
 	inner := map[string]propVal{}
@@ -543,7 +556,30 @@ func (pc *pageCtx) component(file *entities.CodeInput, n *entities.Node, props m
 			inner[pr.Name] = propVal{lit: true}
 		}
 	}
-	return pc.expand(target, target.Template, inner)
+	out := pc.expand(target, target.Template, inner)
+	if len(events) > 0 {
+		out = pc.forwardEvents(n, out, events)
+	}
+	return out
+}
+
+// forwardEvents liga os @eventos passados a um componente (<Card @click={f("x")} />)
+// aos elementos raiz dele, já que o componente é expandido no lugar da tag.
+func (pc *pageCtx) forwardEvents(n *entities.Node, nodes []*entities.Node, events []entities.Attr) []*entities.Node {
+	found := false
+	for i, r := range nodes {
+		if r.Kind != entities.NodeElement {
+			continue
+		}
+		found = true
+		c := *r
+		c.Attrs = append(append([]entities.Attr(nil), r.Attrs...), events...)
+		nodes[i] = &c
+	}
+	if !found {
+		pc.b.diags = append(pc.b.diags, entities.Diag{Pos: n.Pos, Msg: "<" + n.Tag + " /> não tem um elemento raiz para receber @" + events[0].Name})
+	}
+	return nodes
 }
 
 // i18n devolve a tradução de uma chave no idioma da página.
@@ -559,7 +595,7 @@ func (pc *pageCtx) i18n(key string, pos entities.Pos) string {
 	return v
 }
 
-// i18nAttrs troca {i18n.chave} nos atributos pelo texto do idioma da página.
+// i18nAttrs troca ${i18n.chave} nos atributos pelo texto do idioma da página.
 func (pc *pageCtx) i18nAttrs(attrs []entities.Attr) []entities.Attr {
 	if pc.b.p.I18n == nil {
 		return attrs
@@ -659,10 +695,25 @@ func substAttrs(attrs []entities.Attr, props map[string]propVal, repl map[string
 			}
 		case entities.AttrExpr, entities.AttrEvent:
 			a.Expr = replaceIdents(a.Expr, repl)
+		case entities.AttrBind:
+			a.Expr = bindTarget(a.Expr, props)
 		}
 		out[i] = a
 	}
 	return out
+}
+
+// bindTarget troca, em @bind={prop}, a prop pela variável que a página passou
+// (valor={nome} faz @bind={valor} virar @bind={nome}). Aceita prop.campo.
+func bindTarget(expr string, props map[string]propVal) string {
+	head, rest := expr, ""
+	if dot := strings.IndexByte(expr, '.'); dot >= 0 {
+		head, rest = expr[:dot], expr[dot:]
+	}
+	if pv, ok := props[head]; ok && !pv.lit && reIdentPath.MatchString(pv.text) {
+		return pv.text + rest
+	}
+	return expr
 }
 
 func attrToProp(a entities.Attr, parent map[string]propVal, repl map[string]string) propVal {
@@ -702,8 +753,9 @@ var reEmptyIIFE = regexp.MustCompile(`^\s*\(\(\)\s*=>\s*\{\s*\}\)\(\);?\s*$`)
 
 func (b *builder) bundleJS(pg entities.Page, slug string, pc *pageCtx, em *emitter, code, bindings string) string {
 	used := map[string]bool{}
-	code = rewriteAPIs(code, used)
-	bindings = rewriteAPIs(bindings, used)
+	i18nOn := b.p.I18n != nil
+	code = rewriteAPIsLang(code, used, i18nOn)
+	bindings = rewriteAPIsLang(bindings, used, i18nOn)
 
 	asyncTop := false
 	if strings.TrimSpace(bindings) != "" && reRealAsync.MatchString(strings.NewReplacer("await $sl(", "", "await $ts(", "").Replace(code)) {
@@ -713,14 +765,14 @@ func (b *builder) bundleJS(pg entities.Page, slug string, pc *pageCtx, em *emitt
 	lean := em.leanJS()
 	useLean := lean != "" && !used["tSleep as $ts"] && !asyncTop
 	if useLean {
-		bindings = rewriteAPIs(lean, used)
+		bindings = rewriteAPIsLang(lean, used, i18nOn)
 		if used["sleep as $sl"] {
 			delete(used, "sleep as $sl")
 			code = em.leanSleep() + "\n" + code
 		}
 	}
 	hasBind := strings.TrimSpace(bindings) != "" && !useLean
-	needCfg := used["gParam as $gm"] || used["gStatus as $gs"]
+	needCfg := used["gParam as $gm"] || used["gStatus as $gs"] || (i18nOn && used["cRedirect as $cr"])
 
 	if hasBind {
 		for _, n := range []string{"update as $s", "bindText as $bt", "bindAttr as $ba", "on as $on",
@@ -752,7 +804,15 @@ func (b *builder) bundleJS(pg entities.Page, slug string, pc *pageCtx, em *emitt
 		if pg.Route == "404" {
 			status = "404"
 		}
-		routeCfg, _ := json.Marshal(map[string]any{"status": status, "route": routeSegments(pg.Route)})
+		cfg := map[string]any{"status": status, "route": routeSegments(pg.Route)}
+		if i18nOn {
+			lang := pg.Lang
+			if lang == "" {
+				lang = b.p.I18n.Default
+			}
+			cfg["lang"], cfg["langs"] = lang, b.p.I18n.Langs
+		}
+		routeCfg, _ := json.Marshal(cfg)
 		fmt.Fprintf(&entry, "$i(%s);\n", routeCfg)
 	}
 	fmt.Fprintf(&entry, "%s\n%s\n", code, bindings)
@@ -1101,4 +1161,65 @@ func init() {
 	if !strings.Contains(runtimeJS, "export const init") {
 		panic("runtime.js embutido está vazio ou inválido")
 	}
+}
+
+// langHref coloca o idioma da página na frente dos links internos de <a>
+// (href="/sobre" vira "/pt-br/sobre"). Links que já começam com um idioma
+// (o seletor de idioma), com extensão (arquivos) ou externos ficam como estão.
+func (pc *pageCtx) langHref(tag string, attrs []entities.Attr) []entities.Attr {
+	i18n := pc.b.p.I18n
+	if i18n == nil || !strings.EqualFold(tag, "a") {
+		return attrs
+	}
+	lang := pc.lang
+	if lang == "" {
+		lang = i18n.Default
+	}
+	var out []entities.Attr
+	for idx, a := range attrs {
+		if !strings.EqualFold(a.Name, "href") || (a.Kind != entities.AttrStatic && a.Kind != entities.AttrInterp) || len(a.Parts) == 0 || a.Parts[0].Expr {
+			continue
+		}
+		first := a.Parts[0].Text
+		if !strings.HasPrefix(first, "/") || strings.HasPrefix(first, "//") || strings.HasPrefix(first, "/\\") {
+			continue
+		}
+		if hrefHasLang(i18n.Langs, first) || (len(a.Parts) == 1 && hrefIsFile(first)) {
+			continue
+		}
+		if out == nil {
+			out = append([]entities.Attr(nil), attrs...)
+		}
+		parts := append([]entities.Part(nil), a.Parts...)
+		parts[0].Text = "/" + lang + first
+		a.Parts = parts
+		out[idx] = a
+	}
+	if out == nil {
+		return attrs
+	}
+	return out
+}
+
+// hrefHasLang diz se o caminho já começa com um dos idiomas (/en, /en/x, /en?a).
+func hrefHasLang(langs []string, p string) bool {
+	seg := strings.TrimPrefix(p, "/")
+	if k := strings.IndexAny(seg, "/?#"); k >= 0 {
+		seg = seg[:k]
+	}
+	for _, l := range langs {
+		if seg == l {
+			return true
+		}
+	}
+	return false
+}
+
+// hrefIsFile: o último trecho do caminho tem extensão (/assets/a.pdf).
+func hrefIsFile(p string) bool {
+	if k := strings.IndexAny(p, "?#"); k >= 0 {
+		p = p[:k]
+	}
+	last := p[strings.LastIndex(p, "/")+1:]
+	return strings.Contains(last, ".")
 }

@@ -40,6 +40,35 @@ func SplitScript(file, src string) (script, template string, scriptLine int, dia
 	return script, out.String(), scriptLine, diags
 }
 
+// SplitStyle tira os blocos <style> do template e devolve o CSS deles. As
+// quebras de linha ficam, para as posições dos erros não mudarem.
+func SplitStyle(file, src string) (css []string, template string, diags []entities.Diag) {
+	const open, closeTag = "<style>", "</style>"
+	var out strings.Builder
+	consumed := 0
+	for {
+		s := strings.Index(src[consumed:], open)
+		if s < 0 {
+			break
+		}
+		blockStart := consumed + s
+		e := strings.Index(src[blockStart:], closeTag)
+		if e < 0 {
+			diags = append(diags, entities.Diag{Pos: entities.Pos{File: file, Line: lineAt(src, blockStart), Col: 1}, Msg: "<style> sem </style>"})
+			break
+		}
+		blockEnd := blockStart + e + len(closeTag)
+		if body := src[blockStart+len(open) : blockStart+e]; strings.TrimSpace(body) != "" {
+			css = append(css, body)
+		}
+		out.WriteString(src[consumed:blockStart])
+		out.WriteString(strings.Repeat("\n", strings.Count(src[blockStart:blockEnd], "\n")))
+		consumed = blockEnd
+	}
+	out.WriteString(src[consumed:])
+	return css, out.String(), diags
+}
+
 func lineAt(src string, offset int) int {
 	return 1 + strings.Count(src[:offset], "\n")
 }
@@ -274,7 +303,11 @@ func (l *lexer) tag() {
 
 	lower := strings.ToLower(name)
 	if (lower == "script" || lower == "style") && !tok.SelfClosing {
-		l.errf(start, "<"+lower+"> dentro do template não é permitido (bloqueado pela CSP); use import \"./arquivo\" no <script>")
+		if lower == "style" {
+			l.errf(start, "<style> com atributos não é permitido (bloqueado pela CSP); use <style> sem atributos ou import \"./arquivo.css\" no <script>")
+		} else {
+			l.errf(start, "<script> dentro do template não é permitido (bloqueado pela CSP); use import \"./arquivo\" no <script>")
+		}
 		if end := strings.Index(strings.ToLower(l.src[l.i:]), "</"+lower); end >= 0 {
 			l.adv(end)
 		}
@@ -316,6 +349,10 @@ func (l *lexer) attr() (entities.Attr, bool) {
 		if attr.Name == "bind" {
 			attr.Kind = entities.AttrBind
 		} else {
+			// @onClick vale o mesmo que @click (o nome do evento não leva o "on")
+			if n := attr.Name; len(n) > 2 && n[:2] == "on" && n[2] >= 'A' && n[2] <= 'Z' {
+				attr.Name = strings.ToLower(n[2:])
+			}
 			attr.Kind = entities.AttrEvent
 		}
 	}
@@ -368,7 +405,11 @@ func (l *lexer) attr() (entities.Attr, bool) {
 		for n < len(l.src) && !strings.ContainsRune(" \t\r\n>", rune(l.src[n])) && !strings.HasPrefix(l.src[n:], "/>") {
 			n++
 		}
-		attr.Parts = []entities.Part{{Text: l.src[l.i:n]}}
+		raw := l.src[l.i:n]
+		if strings.Contains(raw, "${") {
+			l.errf(start, name+"="+raw+" precisa de aspas para usar ${...}: "+name+"=\""+raw+"\"")
+		}
+		attr.Parts = []entities.Part{{Text: raw}}
 		l.adv(n - l.i)
 	}
 	return attr, true

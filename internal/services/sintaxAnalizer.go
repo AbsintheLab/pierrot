@@ -61,7 +61,7 @@ func Analyze(p *entities.Project) []entities.Diag {
 			diags = append(diags, entities.Diag{Pos: entities.Pos{File: path, Line: 1, Col: 1}, Msg: `get.Dotenv só aceita uma string literal entre aspas duplas: get.Dotenv("NOME")`})
 		}
 		if reI18nWord.MatchString(code.Script) {
-			diags = append(diags, entities.Diag{Pos: entities.Pos{File: path, Line: 1, Col: 1}, Msg: "i18n só funciona no template ({i18n.chave}); no <script> use texto fixo"})
+			diags = append(diags, entities.Diag{Pos: entities.Pos{File: path, Line: 1, Col: 1}, Msg: "i18n só funciona no template (${i18n.chave}); no <script> use texto fixo"})
 		}
 		for _, bad := range unknownAPI(code.Script) {
 			diags = append(diags, entities.Diag{Pos: entities.Pos{File: path, Line: 1, Col: 1}, Msg: bad + " não existe (get: Path, Param, Status, Dotenv; client: Redirect; time: Sleep)"})
@@ -138,13 +138,30 @@ func analyzeComponent(p *entities.Project, code *entities.CodeInput, n *entities
 		return []entities.Diag{{Pos: n.Pos, Msg: "tag <" + n.Tag + " /> não corresponde a nenhum componente importado"}}
 	}
 	props := map[string]bool{}
+	passed := map[string]bool{}
+	for _, a := range n.Attrs {
+		if a.Kind != entities.AttrEvent {
+			passed[a.Name] = true
+		}
+	}
 	for _, pr := range target.Props {
 		props[pr.Name] = true
+		if pr.Ref && !passed[pr.Name] {
+			diags = append(diags, entities.Diag{Pos: n.Pos, Msg: "<" + n.Tag + " /> precisa da prop \"" + pr.Name + "\" (Ref): passe uma variável, " + pr.Name + "={variavel}"})
+		}
+	}
+	refs := map[string]bool{}
+	for _, pr := range target.Props {
+		refs[pr.Name] = pr.Ref
 	}
 	for _, a := range n.Attrs {
 		switch {
-		case a.Kind == entities.AttrEvent || a.Kind == entities.AttrBind:
-			diags = append(diags, entities.Diag{Pos: a.Pos, Msg: "componentes não aceitam @" + a.Name + "; passe a função como prop"})
+		case props[a.Name] && refs[a.Name] && (a.Kind != entities.AttrExpr || !reIdentPath.MatchString(a.Expr)):
+			diags = append(diags, entities.Diag{Pos: a.Pos, Msg: "a prop \"" + a.Name + "\" de <" + n.Tag + " /> é Ref e precisa de uma variável: " + a.Name + "={variavel}"})
+		case a.Kind == entities.AttrEvent:
+			// @evento num componente é repassado ao(s) elemento(s) raiz dele
+		case a.Kind == entities.AttrBind:
+			diags = append(diags, entities.Diag{Pos: a.Pos, Msg: "componentes não aceitam @" + a.Name + "; passe a variável como prop Ref"})
 		case !props[a.Name]:
 			diags = append(diags, entities.Diag{Pos: a.Pos, Msg: "<" + n.Tag + " /> não declara a prop \"" + a.Name + "\" (declare com: let " + a.Name + ": tipo;)"})
 		}
@@ -195,12 +212,12 @@ func walkNodes(nodes []*entities.Node, fn func(*entities.Node)) {
 	}
 }
 
-// analyzeI18n confere o uso de {i18n.chave}: só sozinho, só como texto ou
+// analyzeI18n confere o uso de ${i18n.chave}: só sozinho, só como texto ou
 // valor de atributo, e a chave precisa existir em todos os idiomas.
 func analyzeI18n(p *entities.Project, code *entities.CodeInput, n *entities.Node) []entities.Diag {
 	var diags []entities.Diag
 	bad := func(pos entities.Pos, where string) {
-		diags = append(diags, entities.Diag{Pos: pos, Msg: "i18n não pode ser usado " + where + "; use {i18n.chave} sozinho no texto ou no valor de um atributo"})
+		diags = append(diags, entities.Diag{Pos: pos, Msg: "i18n não pode ser usado " + where + "; use ${i18n.chave} sozinho no texto ou no valor de um atributo"})
 	}
 	key := func(pos entities.Pos, expr string) {
 		if !reI18nWord.MatchString(expr) {
