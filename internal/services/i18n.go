@@ -104,14 +104,18 @@ func join(prefix, k string) string {
 	return prefix + "." + k
 }
 
-// i18nPages multiplica as páginas pelos idiomas. O 404 vira um só, no idioma
-// padrão (a hospedagem entrega o mesmo 404.html para qualquer caminho).
+// i18nPages multiplica as páginas pelos idiomas. O 404 também: o do idioma
+// padrão fica em /404.html (o que a hospedagem entrega) e ele encaminha um
+// caminho /pt-br/x para /pt-br/404.html, o 404 no idioma do visitante.
 func i18nPages(pages []entities.Page, i *entities.I18n) []entities.Page {
 	var out []entities.Page
 	for _, pg := range pages {
 		if pg.Route == "404" {
-			pg.Lang = i.Default
-			out = append(out, pg)
+			for _, l := range i.Langs {
+				q := pg
+				q.Lang = l
+				out = append(out, q)
+			}
 			continue
 		}
 		for _, l := range i.Langs {
@@ -211,6 +215,11 @@ func pickLangJS(i *entities.I18n) string {
 func langGuardJS(i *entities.I18n) string {
 	return pickLangJS(i) + `var q=location.pathname;if(L.indexOf(q.split("/")[1])<0){location.replace("/"+D+q+location.search+location.hash)}else{`
 }
+
+// restoreURLJS roda no 404 de um idioma que não é o padrão: o 404.html raiz
+// mandou o visitante para cá levando o caminho original em ?_p=, e aqui ele
+// volta para a barra de endereço.
+const restoreURLJS = `var m=/[?&]_p=([^&]*)/.exec(location.search);if(m){try{var p=decodeURIComponent(m[1]);if(/^\/(?![\/\\])/.test(p))history.replaceState(null,"",p)}catch(e){}}`
 
 // rootRedirect é o index.html da raiz: escolhe o idioma do navegador e vai
 // para /<idioma>/. Sem JS, o <noscript> leva ao idioma padrão e os links

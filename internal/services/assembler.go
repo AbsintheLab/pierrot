@@ -156,22 +156,29 @@ func dynamicRoutes(pages []entities.Page) []string {
 // ?_p=, que o runtime devolve à barra de endereço antes de ler os parâmetros.
 func fallbackScript(pages []entities.Page, i18n *entities.I18n) string {
 	routes := dynamicRoutes(pages)
-	guard, end := "", ""
+	guard, end, toLang := "", "", ""
 	if i18n != nil {
 		guard, end = langGuardJS(i18n), "}"
+		// sem rota dinâmica casando, o 404 de um idioma que não é o padrão
+		// fica em /<idioma>/404.html
+		toLang = `if(!f&&q.split("/")[1]!=` + jsString(i18n.Default) + `){location.replace("/"+q.split("/")[1]+"/404.html?_p="+encodeURIComponent(q+location.search+location.hash))}`
 	}
 	if len(routes) == 0 {
 		if guard == "" {
 			return ""
 		}
-		return guard + end
+		return guard + "var f=0;" + toLang + end
 	}
 	var rules []string
 	for _, route := range routes {
 		rules = append(rules, "["+jsPattern(route)+`,"`+route+`/"]`)
 	}
-	return guard + "var p=location.pathname;for(var r of[" + strings.Join(rules, ",") +
-		`])if(r[0].test(p)){location.replace(r[1]+"?_p="+encodeURIComponent(p+location.search+location.hash));break}` + end
+	if i18n == nil {
+		return "var p=location.pathname;for(var r of[" + strings.Join(rules, ",") +
+			`])if(r[0].test(p)){location.replace(r[1]+"?_p="+encodeURIComponent(p+location.search+location.hash));break}`
+	}
+	return guard + "var f=0,p=q;for(var r of[" + strings.Join(rules, ",") +
+		`])if(r[0].test(p)){f=1;location.replace(r[1]+"?_p="+encodeURIComponent(p+location.search+location.hash));break}` + toLang + end
 }
 
 func jsPattern(route string) string {
@@ -260,6 +267,9 @@ func (b *builder) page(layout *entities.CodeInput, pg entities.Page) {
 	}
 
 	slug := routeSlug(pg.Route)
+	if pg.Route == "404" && pg.Lang != "" {
+		slug += "-" + pg.Lang
+	}
 	code := pc.joinScripts()
 	status := "200"
 	if pg.Route == "404" {
@@ -354,13 +364,20 @@ func (b *builder) page(layout *entities.CodeInput, pg entities.Page) {
 
 	body := em.html.String()
 	if pg.Route == "404" {
-		if fb := fallbackScript(b.p.Pages, b.p.I18n); fb != "" && canInline(fb, "script") {
+		fb := fallbackScript(b.p.Pages, b.p.I18n)
+		if i := b.p.I18n; i != nil && pg.Lang != i.Default {
+			fb = restoreURLJS
+		}
+		if fb != "" && canInline(fb, "script") {
 			body = "<script>" + fb + "</script>" + body
 			scriptSrc = append(scriptSrc, sha256Source(fb))
 		}
 	}
 	doc := b.document(pc, tree, css, connect, imgJS, cssTag, body, jsTag, scriptSrc, styleSrc, fx, pg.Route)
 	dir, name := routeFile(pg.Route)
+	if i := b.p.I18n; i != nil && pg.Route == "404" && pg.Lang != i.Default {
+		dir = pg.Lang
+	}
 	b.res.Outputs = append(b.res.Outputs, entities.CodeOutput{Name: name, Path: dir, Document: entities.Document(doc)})
 }
 
