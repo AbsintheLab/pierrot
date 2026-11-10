@@ -1,11 +1,7 @@
 package usecase
 
 import (
-	"context"
 	"log"
-	"os"
-	"os/signal"
-	"syscall"
 
 	contracts "github.com/ViitoJooj/pierrot/internal/commands/dev/contracts"
 	services "github.com/ViitoJooj/pierrot/internal/commands/dev/services"
@@ -20,7 +16,7 @@ func Exec(cmd *cobra.Command, args []string) {
 	if err != nil {
 		log.Fatal(err)
 	}
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	ctx, stop := utils.InterruptContext()
 	defer stop()
 
 	if err := s.Serve(ctx, ".", settings); err != nil {
