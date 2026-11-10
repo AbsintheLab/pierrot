@@ -1,0 +1,116 @@
+<script>
+    import "./styles.css";
+    import { CodeBlock } from "../../components/codeblock.pierrot";
+
+    set.Title("Quick start - Pierrot");
+    set.Description("Pierrot quick start: install, create a project, run in development and build.");
+
+    const cmdInstall = "git clone https://github.com/ViitoJooj/pierrot.git\ncd pierrot\nmake install";
+    const cmdVersion = "pierrot";
+    const cmdInit = "pierrot init meu-site\ncd meu-site";
+    const cmdDev = "pierrot dev";
+    const cmdBuild = "pierrot build";
+    const cmdBuildOut = "build/\n├── index.html\n├── 404.html\n├── robots.txt\n└── _pierrot/";
+    const interp = "${n}";
+</script>
+
+<div class="doc">
+    <aside class="doc-side">
+        <nav aria-label="${i18n.doc.guide}">
+            <p class="doc-side-group">${i18n.doc.guide}</p>
+            <a class="doc-side-current" href="/doc">${i18n.doc.quickstart}</a>
+        </nav>
+    </aside>
+
+    <article class="doc-body">
+        <p class="doc-kicker">${i18n.doc.guide}</p>
+        <h1>${i18n.doc.quickstart}</h1>
+        <p class="doc-lead">
+            ${i18n.doc.lead.p1a} <code>.pierrot</code>
+            ${i18n.doc.lead.p1b} <code>&lt;script&gt;</code>
+            ${i18n.doc.lead.p1c}
+            ${i18n.doc.lead.p1d} <code>node_modules</code>
+            ${i18n.doc.lead.p1e}
+        </p>
+        <p>
+            ${i18n.doc.lead.p2a} <code>pierrot init</code>
+            ${i18n.doc.lead.p2b} <code>settings.json</code>
+            ${i18n.doc.lead.p2c}
+            ${i18n.doc.lead.p2d} <code>pierrot get</code>
+            ${i18n.doc.lead.p2e}
+        </p>
+        <p>
+            ${i18n.doc.lead.p3a}
+            <a href="https://github.com/ViitoJooj/pierrot/blob/main/docs/metodos.md" target="_blank" rel="noopener noreferrer">${i18n.doc.lead.p3link}</a>.
+        </p>
+
+        <h2 id="instalar"><span class="step">1</span> ${i18n.doc.install.title}</h2>
+        <p>
+            ${i18n.doc.install.a}
+            <a href="https://go.dev/dl/" target="_blank" rel="noopener noreferrer">Go</a>
+            ${i18n.doc.install.b} <code>$GOBIN</code>:
+        </p>
+        <CodeBlock label="terminal" code={cmdInstall} />
+        <p>${i18n.doc.install.check}</p>
+        <CodeBlock label="terminal" code={cmdVersion} />
+
+        <h2 id="criar"><span class="step">2</span> ${i18n.doc.create.title}</h2>
+        <p>${i18n.doc.create.a} <code>init</code> ${i18n.doc.create.b}</p>
+        <CodeBlock label="terminal" code={cmdInit} />
+        <CodeBlock label={i18n.doc.labels.structure} code={i18n.doc.create.tree} />
+        <p>
+            ${i18n.doc.create.c} <code>src/pages/</code>
+            ${i18n.doc.create.d} <code>index.pierrot</code>
+            ${i18n.doc.create.e} <code>main.pierrot</code>
+            ${i18n.doc.create.f} <code>&lt;Page /&gt;</code>.
+        </p>
+
+        <h2 id="organizar"><span class="step">3</span> ${i18n.doc.arch.title}</h2>
+        <p>${i18n.doc.arch.intro}</p>
+        <CodeBlock label={i18n.doc.labels.structure} code={i18n.doc.arch.tree} />
+        <p>${i18n.doc.arch.rulesTitle}</p>
+        <ol class="doc-rules">
+            <li>${i18n.doc.arch.r1}</li>
+            <li>${i18n.doc.arch.r2}</li>
+            <li>${i18n.doc.arch.r3}</li>
+            <li>${i18n.doc.arch.r4}</li>
+            <li>${i18n.doc.arch.r5}</li>
+        </ol>
+
+        <h2 id="rodar"><span class="step">4</span> ${i18n.doc.run.title}</h2>
+        <CodeBlock label="terminal" code={cmdDev} />
+        <p>${i18n.doc.run.a} <code>http://localhost:3000</code> ${i18n.doc.run.b}</p>
+
+        <h2 id="editar"><span class="step">5</span> ${i18n.doc.edit.title}</h2>
+        <p>
+            ${i18n.doc.edit.a} <code>src/pages/home/index.pierrot</code>
+            ${i18n.doc.edit.b} <code>&lt;script&gt;</code>
+            ${i18n.doc.edit.c}
+            <code>${interp}</code> ${i18n.doc.edit.d}
+            <code>@click</code> ${i18n.doc.edit.e}
+        </p>
+        <CodeBlock label="src/pages/home/index.pierrot" code={i18n.doc.edit.snippet} />
+        <p>${i18n.doc.edit.f} <code>n</code> ${i18n.doc.edit.g}.</p>
+
+        <h2 id="build"><span class="step">6</span> ${i18n.doc.build.title}</h2>
+        <CodeBlock label="terminal" code={cmdBuild} />
+        <p>${i18n.doc.build.a} <code>./build</code> ${i18n.doc.build.b}</p>
+        <CodeBlock label="build" code={cmdBuildOut} />
+
+        <h2 id="proximos">${i18n.doc.next.title}</h2>
+        <ul class="doc-next">
+            <li>
+                <a href="https://github.com/ViitoJooj/pierrot/blob/main/docs/metodos.md" target="_blank" rel="noopener noreferrer">${i18n.doc.next.reference}</a>
+                <span>${i18n.doc.next.referenceText}</span>
+            </li>
+            <li>
+                <a href="https://github.com/ViitoJooj/pierrot/blob/main/docs/i18n.md" target="_blank" rel="noopener noreferrer">${i18n.doc.next.i18n}</a>
+                <span>${i18n.doc.next.i18nText}</span>
+            </li>
+            <li>
+                <a href="https://github.com/ViitoJooj/pierrot/blob/main/docs/testes.md" target="_blank" rel="noopener noreferrer">${i18n.doc.next.tests}</a>
+                <span>${i18n.doc.next.testsText}</span>
+            </li>
+        </ul>
+    </article>
+</div>
