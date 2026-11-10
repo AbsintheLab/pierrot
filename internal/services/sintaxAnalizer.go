@@ -22,7 +22,7 @@ var urlAttrs = map[string]bool{
 
 var stringMeta = map[string]bool{
 	"Title": true, "Description": true, "Charset": true,
-	"Icon": true, "Robots": true, "Llms": true, "I18N": true,
+	"Icon": true, "Robots": true, "Llms": true, "I18N": true, "Sitemap": true,
 }
 
 func unsafeURL(v string) bool {
@@ -48,6 +48,7 @@ func unsafeURL(v string) bool {
 
 func Analyze(p *entities.Project) []entities.Diag {
 	var diags []entities.Diag
+	diags = append(diags, analyzeSitemap(p)...)
 	paths := make([]string, 0, len(p.Files))
 	for path := range p.Files {
 		paths = append(paths, path)
@@ -104,6 +105,10 @@ func analyzeMeta(code *entities.CodeInput) []entities.Diag {
 		case stringMeta[key]:
 			if len(val) < 2 || val[0] != '"' || val[len(val)-1] != '"' {
 				diags = append(diags, entities.Diag{Pos: at, Msg: "set." + key + " só aceita uma string literal entre aspas duplas"})
+			} else if key == "Sitemap" {
+				if _, _, msg := sitemapSource(code); msg != "" {
+					diags = append(diags, entities.Diag{Pos: at, Msg: msg})
+				}
 			}
 		case key == "Default" || key == "Fallback":
 			ok := false
