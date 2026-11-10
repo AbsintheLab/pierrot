@@ -9,6 +9,7 @@ const SET = {
   Icon: ['Icon("${1:./assets/favicon.ico}")', 'Favicon (`<link rel="icon">`).'],
   Robots: ['Robots("${1:./assets/robots.txt}")', "Arquivo servido em `/robots.txt`."],
   Llms: ['Llms("${1:./assets/llms.txt}")', "Arquivo servido em `/llms.txt`, com instruções para LLMs."],
+  Sitemap: ['Sitemap("${1:./assets/sitemap.xml}")', "Sitemap pronto a publicar como `sitemap.xml` na raiz do build; se o arquivo não existir, o sitemap é gerado. Precisa de `prd.domain` no settings."],
   I18N: ['I18N("${1:./i18n}")', "Pasta com um .json por idioma (pt-br.json, en.json). Cada idioma vira uma rota: `/pt-br/`, `/en/`. No template: `${i18n.chave}`."],
   Default: ["Default(${1:Home})", "Componente importado que atende a rota `/`."],
   Fallback: ["Fallback(${1:Errors})", "Componente servido para rotas inexistentes (404)."]
@@ -34,6 +35,91 @@ const TIME_UNITS = {
   week: "semanas",
   month: "meses",
   year: "anos"
+};
+const TEST_GLOBALS = {
+  writte: ["Escreve num `<input>` ou `<textarea>`: `writte(\"texto\").OnClass(\"campo\")`. Encadeie `.ClickEnter()`, `.ClickTab()`.", "writte(${1:\"texto\"}).On${2|Class,Id,Tag,Name,Placeholder,Text,Selector|}(\"$3\")"],
+  click: ["Clica num elemento: `click().OnClass(\"botao\")`.", "click().On${1|Class,Id,Tag,Name,Placeholder,Text,Selector|}(\"$2\")"],
+  hover: ["Passa o mouse de verdade sobre um elemento (ativa `:hover`): `hover().OnClass(\"menu\")`.", "hover().On${1|Class,Id,Tag,Name,Placeholder,Text,Selector|}(\"$2\")"],
+  unhover: ["Tira o mouse de cima da página (desfaz o `hover()`): `unhover()`.", "unhover()"],
+  focus: ["Foca um elemento sem clicar: `focus().OnId(\"campo\")`. Falha se ele não pode receber foco.", "focus().On${1|Class,Id,Tag,Name,Placeholder,Text,Selector|}(\"$2\")"],
+  unfocus: ["Tira o foco do elemento focado: `unfocus()`.", "unfocus()"],
+  press: ["Aperta uma tecla de verdade no elemento focado: `press(\"Tab\")`, `press(\"Shift+Tab\", 2)`, `press(\"Enter\")`.", "press(\"${1|Tab,Shift+Tab,Enter,Escape,Space,ArrowDown,ArrowUp,ArrowLeft,ArrowRight,Backspace|}\")"],
+  expect: ["`expect()` testa a página; `expect(valor)` testa um valor.", "expect($1)"],
+  time: ["Espera assíncrona (`Sleep`).", null],
+  get: ["Só `get.Env(\"NOME\")` existe em arquivos de teste.", null]
+};
+const TEST_GET = {
+  Env: ['Env("$1")', "Valor de uma variável de ambiente (ou do `dev.dotenv`), resolvido ao compilar o teste. Só aceita string literal."]
+};
+const TEST_SELECTORS = {
+  OnClass: ['OnClass("$1")', "Elemento com essa(s) classe(s)."],
+  OnId: ['OnId("$1")', "Elemento com esse `id`."],
+  OnTag: ['OnTag("${1:h1}")', "Elemento com essa tag."],
+  OnName: ['OnName("$1")', "Elemento com esse `name`."],
+  OnPlaceholder: ['OnPlaceholder("$1")', "Elemento com esse `placeholder`."],
+  OnText: ['OnText("$1")', "O elemento mais interno que contém o texto."],
+  OnSelector: ['OnSelector("$1")', "Seletor CSS qualquer."]
+};
+const TEST_KEYS = {
+  ClickEnter: ["ClickEnter(${1:1})", "Aperta Enter `n` vezes (num formulário, envia)."],
+  ClickTab: ["ClickTab(${1:1})", "Aperta Tab `n` vezes (passa o foco ao próximo campo)."],
+  ClickEsc: ["ClickEsc(${1:1})", "Aperta Esc `n` vezes."],
+  ClickSpace: ["ClickSpace(${1:1})", "Aperta Espaço `n` vezes."],
+  ClickKey: ['ClickKey("${1:ArrowDown}", ${2:1})', "Aperta uma tecla qualquer `n` vezes."]
+};
+const TEST_CLICK = {
+  ...TEST_SELECTORS,
+  Real: ["Real()", "Clique de mouse de verdade (isTrusted, cai no elemento da frente, não casa :focus-visible). Falha se o elemento está coberto."]
+};
+const TEST_PAGE_MATCHERS = {
+  toBeVisible: ["toBeVisible()", "O elemento existe e está visível."],
+  toBeHidden: ["toBeHidden()", "Não existe ou não está visível."],
+  toExist: ["toExist()", "O elemento existe."],
+  toNotExist: ["toNotExist()", "O elemento não existe."],
+  toHaveText: ['toHaveText("$1")', "O texto do elemento é igual ao dado. Aceita RegExp."],
+  toContainText: ['toContainText("$1")', "O texto do elemento contém o dado. Aceita RegExp."],
+  toHaveValue: ['toHaveValue("$1")', "O `value` do campo é o dado."],
+  toHaveAttribute: ['toHaveAttribute("${1:nome}", "${2:valor}")', "Tem o atributo (e o valor, se dado)."],
+  toHaveCSS: ['toHaveCSS("${1:border-color}", "${2:red}")', "O estilo calculado é o dado (`red` e `rgb(255, 0, 0)` são iguais)."],
+  toHaveCount: ["toHaveCount(${1:1})", "O seletor aparece `n` vezes."],
+  toBeEnabled: ["toBeEnabled()", "O campo está habilitado."],
+  toBeDisabled: ["toBeDisabled()", "O campo está desabilitado."],
+  toBeFocused: ["toBeFocused()", "O elemento tem o foco."],
+  toBeOnUrl: ['toBeOnUrl("${1:/}")', "A página está nessa URL (caminho, URL completa ou RegExp). Não usa `.On...`."],
+  toHaveTitle: ['toHaveTitle("$1")', "O `<title>` é o dado. Não usa `.On...`."],
+  toHaveNoBrokenAssets: ["toHaveNoBrokenAssets()", "Toda imagem carregou e nenhum recurso da página (imagem, CSS, fonte) deu erro HTTP. Não usa `.On...`."],
+  toMatchScreenshot: ['toMatchScreenshot("${1:nome}")', "A captura do elemento (ou da página, sem `.On...`) é igual ao baseline em `__screenshots__/`. Opção: `{ maxDiffRatio: 0.001 }`. `pierrot test -u` regrava."]
+};
+const TEST_VALUE_MATCHERS = {
+  toBe: ["toBe($1)", "`Object.is(valor, x)`."],
+  toEqual: ["toEqual($1)", "Igual por conteúdo (objetos, listas, datas)."],
+  toBeTrue: ["toBeTrue()", "É exatamente `true`."],
+  toBeFalse: ["toBeFalse()", "É exatamente `false`."],
+  toBeTruthy: ["toBeTruthy()", "É verdadeiro."],
+  toBeFalsy: ["toBeFalsy()", "É falso."],
+  toBeNull: ["toBeNull()", "É `null`."],
+  toBeUndefined: ["toBeUndefined()", "É `undefined`."],
+  toBeDefined: ["toBeDefined()", "Não é `undefined`."],
+  toBeGreaterThan: ["toBeGreaterThan($1)", "Maior que."],
+  toBeLessThan: ["toBeLessThan($1)", "Menor que."],
+  toBeGreaterThanOrEqual: ["toBeGreaterThanOrEqual($1)", "Maior ou igual a."],
+  toBeLessThanOrEqual: ["toBeLessThanOrEqual($1)", "Menor ou igual a."],
+  toHaveLength: ["toHaveLength($1)", "`valor.length === n`."],
+  toContain: ["toContain($1)", "Texto ou lista contém o item."],
+  toBeInstanceOf: ["toBeInstanceOf($1)", "`valor instanceof C`."],
+  toMatch: ["toMatch($1)", "Casa com um RegExp, uma variável `:regex` ou contém o texto."],
+  toThrow: ['toThrow("$1")', "`valor` é uma função que lança erro: `expect(() => f()).toThrow(\"msg\")`."]
+};
+const TEST_REGEX_METHODS = {
+  Gen: ["Gen()", "Valor aleatório que casa com o regex."],
+  Validate: ["Validate(${1:valor})", "`true` se o valor casa com o regex."]
+};
+const TEST_TARGET_MEMBERS = {
+  Goto: ['Goto("${1:/}")', "Navega para um caminho do site ou uma URL (necessário em rotas dinâmicas)."],
+  Resize: ["Resize(${1:375}, ${2:812})", "Muda o tamanho da página (largura, altura opcional) para testar @media. Volta ao padrão a cada teste."],
+  file: ["file", "Caminho do arquivo testado."],
+  kind: ["kind", "`pierrot`, `html`, `css`, `script` ou `file`."],
+  url: ["url", "URL em que o alvo foi aberto."]
 };
 const GLOBALS = {
   set: "Metadados da página, resolvidos em tempo de compilação.",
@@ -269,6 +355,60 @@ function projectLibs(docUri) {
   }
   return [];
 }
+function isTestDoc(doc) {
+  return doc.uri.path.endsWith("_test.pierrot");
+}
+function regexVars(text) {
+  const out = [];
+  const re = /\b(?:var|let|const)\s+(\w+)\s*:\s*regex\b/g;
+  let m;
+  while ((m = re.exec(scriptSource(text))) !== null) out.push(m[1]);
+  return out;
+}
+function testTargetParams(text) {
+  const out = [];
+  const re = /(?:^|\n)\s*(?:export\s+)?(?:async\s+)?function\s+\w+\s*\(\s*(\w+)/g;
+  let m;
+  while ((m = re.exec(scriptSource(text))) !== null) out.push(m[1]);
+  return out;
+}
+const CALL = "(?:[^()]|\\([^()]*\\))*";
+const reTestChain = new RegExp("\\b(writte|click|hover|focus|expect)\\((" + CALL + ")\\)((?:\\.\\w+\\(" + CALL + "\\))*)\\.(\\w*)$");
+function methodItems(table) {
+  return members(table, K.Method);
+}
+// Completa a API de teste (arquivos *_test.pierrot). Devolve null quando o
+// contexto não é dela e o completar normal deve seguir.
+function completeTest(doc, linePrefix, text) {
+  if (/\bexpect\((?:[^()]|\([^()]*\))+\)\.not\.\w*$/.test(linePrefix)) return methodItems(TEST_VALUE_MATCHERS);
+  const chain = reTestChain.exec(linePrefix);
+  if (chain) {
+    const [, root, arg, rest] = chain;
+    if (root === "writte") return methodItems({ ...TEST_SELECTORS, ...TEST_KEYS });
+    if (root === "click") return methodItems(TEST_CLICK);
+    if (root === "hover" || root === "focus") return methodItems(TEST_SELECTORS);
+    if (arg.trim() === "") return rest ? methodItems(TEST_SELECTORS) : methodItems(TEST_PAGE_MATCHERS);
+    const items = methodItems(TEST_VALUE_MATCHERS);
+    const not = new vscode.CompletionItem("not", K.Property);
+    not.documentation = md("Nega o matcher: `expect(x).not.toBe(1)`.");
+    return rest ? [] : [not, ...items];
+  }
+  const owner = /\b(\w+)\.\w*$/.exec(linePrefix);
+  if (owner) {
+    if (owner[1] === "get") return methodItems(TEST_GET);
+    if (regexVars(text).includes(owner[1])) return methodItems(TEST_REGEX_METHODS);
+    if (testTargetParams(text).includes(owner[1])) return methodItems(TEST_TARGET_MEMBERS);
+  }
+  if (/\b(?:var|let|const)\s+\w+\s*:\s*\w*$/.test(linePrefix)) {
+    const item = new vscode.CompletionItem("regex", K.Keyword);
+    item.detail = "tipo de arquivo de teste";
+    item.documentation = md('Recebe uma string literal com o padrão e ganha os métodos `Gen()` e `Validate(valor)`: `var email:regex = "[a-z]+"`.');
+    const merge = [item];
+    merge.merge = true;
+    return merge;
+  }
+  return null;
+}
 function completeScript(doc, pos, linePrefix, text) {
   const imp = /\bimport\s+(?:\{[^}]*\}\s+from\s+)?(["'])([^"']*)$/.exec(linePrefix);
   if (imp && !imp[2].startsWith(".")) {
@@ -331,7 +471,7 @@ function completeScript(doc, pos, linePrefix, text) {
   }
   const member = /\b(set|get|client|time)\.\w*$/.exec(linePrefix);
   if (member) {
-    const table = { set: SET, get: GET, client: CLIENT, time: TIME }[member[1]];
+    const table = { set: SET, get: isTestDoc(doc) ? TEST_GET : GET, client: CLIENT, time: TIME }[member[1]];
     return members(table, K.Method);
   }
   if (/\.\w*$/.test(linePrefix)) return [];
@@ -341,7 +481,12 @@ function completeScript(doc, pos, linePrefix, text) {
     item.documentation = md(`importado de \`${i.file}\``);
     return item;
   });
-  const globals = Object.entries(GLOBALS).map(([name, d]) => {
+  const globals = isTestDoc(doc) ? Object.entries(TEST_GLOBALS).map(([name, [d, snippet]]) => {
+    const item = new vscode.CompletionItem(name, snippet ? K.Function : K.Module);
+    if (snippet) item.insertText = new vscode.SnippetString(snippet);
+    item.documentation = md(d);
+    return item;
+  }) : Object.entries(GLOBALS).map(([name, d]) => {
     const item = new vscode.CompletionItem(name, K.Module);
     item.documentation = md(d);
     return item;
@@ -534,7 +679,7 @@ const HTML_SCHEME = "pierrot-html";
 const CSS_SCHEME = "pierrot-css";
 const TS_DECLS = `
 type Ref<T> = T;
-declare const set: { Title(v: string): void; Description(v: string): void; Charset(v: string): void; Icon(path: string): void; Robots(path: string): void; Llms(path: string): void; I18N(dir: string): void; Default(c: unknown): void; Fallback(c: unknown): void };
+declare const set: { Title(v: string): void; Description(v: string): void; Charset(v: string): void; Icon(path: string): void; Robots(path: string): void; Llms(path: string): void; Sitemap(path: string): void; I18N(dir: string): void; Default(c: unknown): void; Fallback(c: unknown): void };
 declare const get: { Path(n: number): string; Param(name: string): string; Status(): string; Dotenv(name: string): string };
 declare const client: { Redirect(url: string): { newTab(): void } };
 declare const time: { Sleep(n: number): { msec(): Promise<void>; sec(): Promise<void>; min(): Promise<void>; hr(): Promise<void>; day(): Promise<void>; week(): Promise<void>; month(): Promise<void>; year(): Promise<void> } };
@@ -668,7 +813,105 @@ function autoCloseTag(e) {
   if (text.slice(offset).startsWith("</" + name)) return;
   editor.insertSnippet(new vscode.SnippetString("$0</" + name + ">"), doc.positionAt(offset), { undoStopBefore: false, undoStopAfter: false });
 }
+const { spawn } = require("child_process");
+let pierrotMissingWarned = false;
+function pierrotBin() {
+  return vscode.workspace.getConfiguration("pierrot").get("path") || "pierrot";
+}
+// Roda `pierrot check --stdin --json` com o texto do editor (mesmo sem salvar).
+// Devolve a lista de erros, ou null se o pierrot não pôde ser executado.
+function runCheck(doc) {
+  return new Promise((resolve) => {
+    let out = "";
+    let done = false;
+    const finish = (v) => {
+      if (!done) {
+        done = true;
+        resolve(v);
+      }
+    };
+    let child;
+    try {
+      child = spawn(pierrotBin(), ["check", "--stdin", "--json", doc.uri.fsPath], { cwd: path.dirname(doc.uri.fsPath) });
+    } catch {
+      return finish(null);
+    }
+    const timer = setTimeout(() => {
+      child.kill();
+      finish(null);
+    }, 10000);
+    child.stdout.on("data", (d) => out += d);
+    child.on("error", (e) => {
+      clearTimeout(timer);
+      if (e && e.code === "ENOENT" && !pierrotMissingWarned) {
+        pierrotMissingWarned = true;
+        vscode.window.showWarningMessage('Não encontrei o comando "pierrot": os erros de sintaxe não aparecem no editor. Instale-o (make install) ou aponte para ele em "pierrot.path".');
+      }
+      finish(null);
+    });
+    child.on("close", () => {
+      clearTimeout(timer);
+      try {
+        finish(JSON.parse(out));
+      } catch {
+        finish(null);
+      }
+    });
+    child.stdin.on("error", () => {
+    });
+    child.stdin.end(doc.getText());
+  });
+}
+// coluna em bytes (UTF-8) -> caractere do VS Code (UTF-16)
+function utf16Col(lineText, byteCol) {
+  return Buffer.from(lineText, "utf8").subarray(0, byteCol).toString("utf8").length;
+}
+function diagnosticsFrom(doc, list) {
+  return list.filter((d) => d.line >= 1 && d.line <= doc.lineCount).map((d) => {
+    const line = doc.lineAt(d.line - 1);
+    const start = utf16Col(line.text, Math.max(d.col - 1, 0));
+    const end = d.len > 0 ? start + utf16Col(line.text.slice(start), d.len) : start;
+    const range = end > start ? new vscode.Range(d.line - 1, start, d.line - 1, end) : doc.getWordRangeAtPosition(new vscode.Position(d.line - 1, start)) || new vscode.Range(d.line - 1, start, d.line - 1, Math.min(start + 1, line.text.length));
+    const item = new vscode.Diagnostic(range, d.msg.replace(/^JS: /, ""), vscode.DiagnosticSeverity.Error);
+    item.source = "pierrot";
+    return item;
+  });
+}
+function setupDiagnostics(context) {
+  const collection = vscode.languages.createDiagnosticCollection("pierrot");
+  const timers = /* @__PURE__ */ new Map();
+  const runs = /* @__PURE__ */ new Map();
+  const check = async (doc) => {
+    if (doc.languageId !== "pierrot" || doc.uri.scheme !== "file") return;
+    const key = doc.uri.toString();
+    const run = (runs.get(key) || 0) + 1;
+    runs.set(key, run);
+    const list = await runCheck(doc);
+    if (runs.get(key) !== run || list === null) return;
+    collection.set(doc.uri, diagnosticsFrom(doc, list));
+  };
+  const later = (doc) => {
+    const key = doc.uri.toString();
+    clearTimeout(timers.get(key));
+    timers.set(key, setTimeout(() => check(doc), 350));
+  };
+  context.subscriptions.push(
+    collection,
+    vscode.workspace.onDidOpenTextDocument(check),
+    vscode.workspace.onDidChangeTextDocument((e) => later(e.document)),
+    vscode.workspace.onDidSaveTextDocument(check),
+    vscode.workspace.onDidCloseTextDocument((d) => {
+      collection.delete(d.uri);
+      runs.delete(d.uri.toString());
+    }),
+    vscode.workspace.onDidChangeConfiguration((e) => {
+      if (e.affectsConfiguration("pierrot.path")) vscode.workspace.textDocuments.forEach(check);
+    })
+  );
+  vscode.workspace.textDocuments.forEach(check);
+}
 function activate(context) {
+  setupDiagnostics(context);
   const changed = new vscode.EventEmitter();
   context.subscriptions.push(
     changed,
@@ -704,7 +947,9 @@ function activate(context) {
       if (inStyle(text, offset)) return forwardCompletion(doc, pos, "css", trigger);
       const b = scriptBounds(text);
       if (b && offset >= b.start && offset <= b.end) {
-        const own2 = completeScript(doc, pos, linePrefix, text);
+        const testItems = isTestDoc(doc) ? completeTest(doc, linePrefix, text) : null;
+        if (testItems && !testItems.merge) return testItems;
+        const own2 = [...testItems || [], ...completeScript(doc, pos, linePrefix, text)];
         if (pierrotOnlyScript(linePrefix)) return own2;
         const have = new Set(own2.map((i) => typeof i.label === "string" ? i.label : i.label.label));
         const fromTs = (await forwardCompletion(doc, pos, "ts", trigger)).filter((i) => !have.has(typeof i.label === "string" ? i.label : i.label.label));
