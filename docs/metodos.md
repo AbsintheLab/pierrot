@@ -64,6 +64,7 @@ Valem em qualquer arquivo de página ou layout, no `<script>`. Todos (menos `Def
     set.Icon("./assets/favicon.ico");
     set.Robots("./assets/robots.txt");
     set.Llms("./assets/llms.txt");
+    set.Sitemap("./assets/sitemap.xml");
     set.I18N("./i18n");
     set.Default(Home);
     set.Fallback(Errors);
@@ -87,6 +88,13 @@ Copia o arquivo para `robots.txt` na raiz do build. Só vale no layout (`main.pi
 
 ### `set.Llms(caminho)`
 Copia o arquivo para `llms.txt` na raiz do build. Só vale no layout.
+
+### `set.Sitemap(caminho)`
+Publica o `sitemap.xml` na raiz do build. O caminho é relativo ao arquivo que chama, igual ao `set.Robots`. Se o arquivo existir, ele é copiado como está; se não existir, o pierrot gera o sitemap. Sem `set.Sitemap`, o sitemap também é gerado na raiz. Só vale no layout.
+
+O sitemap só é gerado se o [`settings`](#prd) tiver `prd.domain` (ex.: `"https://murkio.com"`); sem o domínio, `set.Sitemap` dá erro. Build, `pierrot dev` e testes geram o arquivo, com uma URL para cada página. A página `404` e as rotas com `[param]` ficam de fora, e com [i18n](./i18n.md) entra uma URL por idioma. Um arquivo seu no caminho de `set.Sitemap` tem prioridade sobre o gerado.
+
+Se o site tem [`set.Robots`](#setrobotscaminho), o build acrescenta `Sitemap: https://meusite.com/sitemap.xml` na última linha do `robots.txt` publicado (o arquivo em `src` não muda). Se o seu `robots.txt` já tem uma linha `Sitemap:`, ele fica como está.
 
 ### `set.I18N(pasta)`
 Liga o site multi-idioma: cada `.json` da pasta vira um idioma e uma rota (`pt-br.json` → `/pt-br/`), e `${i18n.chave}` no template é traduzido no build. Só vale no layout. Veja [i18n](./i18n.md).
@@ -437,6 +445,7 @@ O build gera uma CSP (`Content-Security-Policy`) sob medida por página, começa
 | `fontSubset` | `auto`, `text` ou `latin`: quais caracteres da fonte são incluídos. |
 | `mangleNames` | Encurta nomes de classes e ids (padrão ligado, só com `minify`). Use `false` se testes ou scripts externos usam `.classe`/`#id`. |
 | `csp` | `"meta"` (padrão, política dentro do HTML) ou `"headers"` (gera o arquivo `_headers`; só vale em hospedagem que o lê). |
+| `domain` | URL do site, só o domínio (`"https://murkio.com"`). Liga a geração do `sitemap.xml` (na raiz do build; veja [`set.Sitemap`](#setsitemapcaminho)). |
 
 ### `lib`
 Lista de libs npm instaladas, no formato `"nome@versão[hash]"`. Quem escreve nela é o `pierrot get`; não edite à mão.
@@ -452,3 +461,5 @@ Lista de libs npm instaladas, no formato `"nome@versão[hash]"`. Quem escreve ne
 | `pierrot build` | Gera `./build`, só arquivos estáticos. |
 | `pierrot get <pacote[@versão]>` | Instala uma lib npm e anota em `settings.lib`. Sem argumentos, reinstala o que está em `settings.lib`. |
 | `pierrot download` | Instala exatamente o que está em `settings.lib`, conferindo os hashes. |
+| `pierrot test [caminho]` | Roda os `*_test.pierrot` num navegador sem janela. Veja [testes](./testes.md). |
+| `pierrot check [caminho]` | Aponta erros de estrutura e de sintaxe do `<script>` (como um `;` que falta) com a linha e a coluna do arquivo, sem compilar o projeto. A extensão do VS Code usa esse comando para sublinhar os erros enquanto você digita (precisa de `pierrot` no PATH ou em `pierrot.path`). |
