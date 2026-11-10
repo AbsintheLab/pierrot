@@ -37,6 +37,7 @@ type Prd struct {
 	MangleNames   *bool  `json:"mangleNames" yaml:"mangleNames" xml:"mangleNames"`
 	FontSubset    string `json:"fontSubset" yaml:"fontSubset" xml:"fontSubset"`
 	CSP           string `json:"csp" yaml:"csp" xml:"csp"`
+	Domain        string `json:"domain" yaml:"domain" xml:"domain"`
 }
 
 type Lib []string
@@ -85,5 +86,7 @@ func (e *Prd) GetFontSubset() string              { return e.FontSubset }
 func (e *Prd) SetFontSubset(value string)         { e.FontSubset = value }
 func (e *Prd) GetCSP() string                     { return e.CSP }
 func (e *Prd) SetCSP(value string)                { e.CSP = value }
+func (e *Prd) GetDomain() string                  { return e.Domain }
+func (e *Prd) SetDomain(value string)             { e.Domain = value }
 func (e *Prd) SetMangleNames(value bool)          { e.MangleNames = &value }
 func (e *Prd) SetCompress(value bool)             { e.Compress = value }

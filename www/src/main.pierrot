@@ -1,0 +1,36 @@
+<script>
+    import "./styles.css";
+    import { Home } from "./pages/home/index.pierrot";
+    import { Errors } from "./pages/errors/index.pierrot";
+    import { ThemeToggle } from "./components/themetoggle.pierrot";
+    import { LangSwitch } from "./components/langswitch.pierrot";
+
+    set.Title("Pierrot");
+    set.Description("Framework web escrito em Go: compila arquivos .pierrot em uma pasta estática mínima.");
+    set.Charset("UTF-8");
+    set.Robots("./assets/robots.txt");
+    set.I18N("./i18n");
+    set.Default(Home);
+    set.Fallback(Errors);
+</script>
+
+<div class="motley"></div>
+<header class="topbar">
+    <a class="brand" href="/">
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+            <path d="M3 24 L8 6 L16 16 L24 6 L29 24 Z" fill="#D93B4E"/>
+            <path d="M16 16 L24 6 L29 24 L16 24 Z" fill="#2BA7A0"/>
+            <circle cx="8" cy="5" r="3" fill="#F2B632"/>
+            <circle cx="24" cy="5" r="3" fill="#F2B632"/>
+            <rect x="3" y="23" width="26" height="4" rx="2" fill="#F6F1E7"/>
+        </svg>
+        Pierrot
+    </a>
+    <nav class="topnav">
+        <a href="/doc">${i18n.nav.docs}</a>
+        <a href="https://github.com/ViitoJooj/pierrot" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <LangSwitch />
+        <ThemeToggle />
+    </nav>
+</header>
+<Page />

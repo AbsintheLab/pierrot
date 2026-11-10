@@ -1,0 +1,8 @@
+<script>
+    import "./styles.css";
+</script>
+
+<main class="home">
+    <h1>Pierrot</h1>
+    <p>${i18n.home.text} <a href="/doc">${i18n.home.link}</a>.</p>
+</main>

@@ -1,0 +1,95 @@
+{
+    "nav": {
+        "docs": "Docs"
+    },
+    "ui": {
+        "copy": "copy",
+        "copied": "copied",
+        "night": "night",
+        "day": "day",
+        "toggleTheme": "Switch between dark and light theme",
+        "language": "Language"
+    },
+    "home": {
+        "text": "The home page comes later. For now, the",
+        "link": "documentation"
+    },
+    "doc": {
+        "guide": "Guide",
+        "quickstart": "Quick start",
+        "lead": {
+            "p1a": "A Pierrot site is written in",
+            "p1b": "files that bring together HTML, CSS and a",
+            "p1c": "block in TypeScript.",
+            "p1d": "The compiler turns it all into a minimal static folder, with no heavy runtime and no",
+            "p1e": "in your project, ready for any host.",
+            "p2a": "To get started,",
+            "p2b": "creates a project with a layout, a home page, a 404 page and a",
+            "p2c": "ready to go.",
+            "p2d": "npm libraries come in with",
+            "p2e": "and stay out of your project; folder-based routes, multiple languages and tests are built into the CLI.",
+            "p3a": "This guide goes from zero to your first build in five steps. Prefer to see the whole language first? Jump straight to the",
+            "p3link": "reference"
+        },
+        "labels": {
+            "structure": "structure"
+        },
+        "install": {
+            "title": "Install",
+            "a": "Pierrot is written in Go. With",
+            "b": "installed, build the CLI and put it in your",
+            "check": "Check that the command is on your PATH. It lists the available commands:"
+        },
+        "create": {
+            "title": "Create the project",
+            "a": "The command",
+            "b": "creates the folder with the bare minimum to get started:",
+            "tree": "my-site/\n├── settings.json\n└── src/\n    ├── main.pierrot          layout: set.*, <Page />\n    ├── styles.css\n    ├── assets/               copied to the build\n    └── pages/\n        ├── home/index.pierrot\n        └── errors/index.pierrot",
+            "c": "Every folder in",
+            "d": "with an",
+            "e": "becomes a route. The",
+            "f": "is the layout: every page is drawn in place of"
+        },
+        "arch": {
+            "title": "Organize the project",
+            "intro": "init creates only the bare minimum. As the site grows, this is the layout we recommend:",
+            "tree": "my-site/\n├── settings.json\n└── src/\n    ├── main.pierrot          layout and set.*\n    ├── styles.css            tokens only: colors, fonts, radii\n    ├── pages/                one folder = one route\n    │   ├── home/\n    │   │   ├── index.pierrot\n    │   │   ├── styles.css    only what belongs to this page\n    │   │   └── index_test.pierrot\n    │   └── post/[id]/        dynamic route\n    ├── components/           one file = one component\n    ├── scripts/\n    │   ├── logic/            pure functions in .ts (and their _test)\n    │   └── types/            shared types\n    ├── i18n/                 one .json per language (optional)\n    └── assets/               robots.txt, icons, logos",
+            "rulesTitle": "Five rules to keep everything in its place:",
+            "r1": "Dependencies flow one way: pages use components, and components use scripts. A script never imports a .pierrot file.",
+            "r2": "The root styles.css holds tokens only. A page's styles live in the page, and a component's in its own <style>. Since CSS is global, prefix class names with the component name.",
+            "r3": "The page presents; math, formatting and validation live in scripts/logic, where they get unit tests.",
+            "r4": "Each file's test sits next to it (index_test.pierrot). Commit the screenshot baselines; ignore .actual.png and .diff.png.",
+            "r5": "Group translation keys by page or component (home.title, header.login). If a page's CSS passes about 300 lines, extract a component."
+        },
+        "run": {
+            "title": "Run in development",
+            "a": "Open",
+            "b": "in your browser. The server rebuilds on save, swaps only the CSS when only it changed, and shows compile errors on the page itself. If the port is taken, it tries the next ones."
+        },
+        "edit": {
+            "title": "Edit the first page",
+            "a": "Open",
+            "b": "and replace the content. The",
+            "c": "block comes first; the template follows it.",
+            "d": "prints a variable and",
+            "e": "binds a function to an event:",
+            "snippet": "<script>\n    let n = 0;\n    function inc() { n = n + 1; }\n</script>\n\n<main>\n    <h1>Hello, Pierrot!</h1>\n    <button @click={inc}>clicked ${n} times</button>\n</main>",
+            "f": "Save and the page updates by itself. Each click increments",
+            "g": "and the screen follows"
+        },
+        "build": {
+            "title": "Build",
+            "a": "The result lives in",
+            "b": "and holds static files only. Copy the folder to any host: GitHub Pages, Cloudflare Pages, Netlify, Vercel or nginx."
+        },
+        "next": {
+            "title": "Next steps",
+            "reference": "Language reference",
+            "referenceText": "templates, set, get, components, imports and settings.json",
+            "i18n": "Internationalization",
+            "i18nText": "a multi-language site, no JS needed to translate",
+            "tests": "Tests",
+            "testsText": "pierrot test opens the page in a headless browser"
+        }
+    }
+}

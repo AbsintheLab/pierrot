@@ -61,7 +61,16 @@ func (s *DevService) Serve(ctx context.Context, root string, settings *entities.
 
 func (s *DevService) serveOn(ctx context.Context, ln net.Listener, root string, settings *entities.Settings) error {
 	d := newDevServer(root, settings, s.logf)
-	d.rebuild()
+	// o primeiro build pode demorar (fontes, libs, rede): Ctrl+C tem que
+	// funcionar mesmo assim
+	built := make(chan struct{})
+	go func() { d.rebuild(); close(built) }()
+	select {
+	case <-built:
+	case <-ctx.Done():
+		ln.Close()
+		return nil
+	}
 
 	srv := &http.Server{Handler: d.handler(), ReadHeaderTimeout: 10 * time.Second}
 	url := "http://" + ln.Addr().String()
