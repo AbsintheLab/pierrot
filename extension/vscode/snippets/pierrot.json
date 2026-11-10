@@ -144,5 +144,27 @@
             "}"
         ],
         "description": "Função assíncrona com espera (o compilador injeta o await)"
+    },
+    "Teste de página": {
+        "prefix": "testpage",
+        "body": [
+            "<script>",
+            "\tfunction ${1:Nome}(target) {",
+            "\t\tclick().OnClass(\"${2:botao}\");",
+            "\t\texpect().toBeVisible().OnClass(\"${3:resultado}\");",
+            "\t}",
+            "</script>"
+        ],
+        "description": "Esqueleto de um *_test.pierrot que testa a página ao lado"
+    },
+    "Teste de função": {
+        "prefix": "testfn",
+        "body": ["function ${1:Nome}() {", "\texpect(${2:valor}).toBe(${3:esperado});", "}"],
+        "description": "Teste de funções (sem target) num *_test.pierrot"
+    },
+    "Variável regex": {
+        "prefix": "regex",
+        "body": ["var ${1:nome}:regex = \"${2:^[a-z]{3,8}\\$}\";"],
+        "description": "Regex com Gen() e Validate() para arquivos de teste"
     }
 }
