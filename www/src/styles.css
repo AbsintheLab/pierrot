@@ -1,0 +1,199 @@
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&display=swap');
+
+/*
+  Paleta: o figurino do bobo da corte e do pierrot.
+
+  pierrot-*   o rosto enfarinhado e a gola branca
+  court-*     a noite no palco, o veludo da cortina
+  jester-*    o ouro dos guizos
+  harlequin-* o vermelho dos losangos do arlequim
+  motley-*    o verde-azulado do traje de retalhos
+*/
+:root {
+    --pierrot-white: #F6F1E7;
+    --pierrot-cream: #ECE4D3;
+    --pierrot-paper: #FDFAF2;
+
+    --court-ink: #15101E;
+    --court-violet: #1F1830;
+    --court-curtain: #0D0913;
+
+    --jester-gold: #F2B632;
+    --jester-gold-deep: #B57E00;
+
+    --harlequin-red: #D93B4E;
+    --harlequin-red-deep: #B3202F;
+
+    --motley-teal: #2BA7A0;
+    --motley-teal-deep: #1B7F79;
+
+    --border-radius-sml: 6px;
+    --border-radius-med: 10px;
+    --border-radius-lrg: 14px;
+
+    --topbar-height: 64px;
+
+    --font-display: 'Instrument Serif', serif;
+    --font-text: system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-code: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+/* Noite no palco (padrão) */
+:root,
+:root[data-theme="dark"] {
+    color-scheme: dark;
+
+    --primary-bg-color: var(--court-ink);
+    --secondary-bg-color: var(--court-violet);
+    --thirdary-bg-color: var(--court-curtain);
+
+    --primary-accent-color: var(--jester-gold);
+    --secondary-accent-color: var(--harlequin-red);
+    --thirdary-accent-color: var(--motley-teal);
+
+    --primary-border-color: rgba(246, 241, 231, 0.08);
+    --secondary-border-color: rgba(246, 241, 231, 0.16);
+    --thirdary-border-color: rgba(246, 241, 231, 0.04);
+
+    --primary-font-color: var(--pierrot-white);
+    --secondary-font-color: #BDB3C9;
+    --thirdary-font-color: #8F859E;
+
+    --link-color: var(--jester-gold);
+    --on-accent-color: var(--court-ink);
+    --code-bg-color: var(--court-curtain);
+    --code-font-color: #F2E9D8;
+}
+
+/* Rosto de pierrot */
+:root[data-theme="light"] {
+    color-scheme: light;
+
+    --primary-bg-color: var(--pierrot-white);
+    --secondary-bg-color: var(--pierrot-cream);
+    --thirdary-bg-color: var(--pierrot-paper);
+
+    --primary-accent-color: var(--jester-gold);
+    --secondary-accent-color: var(--harlequin-red-deep);
+    --thirdary-accent-color: var(--motley-teal-deep);
+
+    --primary-border-color: rgba(21, 16, 30, 0.1);
+    --secondary-border-color: rgba(21, 16, 30, 0.2);
+    --thirdary-border-color: rgba(21, 16, 30, 0.05);
+
+    --primary-font-color: var(--court-ink);
+    --secondary-font-color: #3F3550;
+    --thirdary-font-color: #6B6078;
+
+    --link-color: var(--harlequin-red-deep);
+    --on-accent-color: var(--court-ink);
+    --code-bg-color: var(--court-ink);
+    --code-font-color: #F2E9D8;
+}
+
+/* Sem escolha salva, segue o sistema */
+@media (prefers-color-scheme: light) {
+    :root:not([data-theme]) {
+        color-scheme: light;
+
+        --primary-bg-color: var(--pierrot-white);
+        --secondary-bg-color: var(--pierrot-cream);
+        --thirdary-bg-color: var(--pierrot-paper);
+
+        --primary-accent-color: var(--jester-gold);
+        --secondary-accent-color: var(--harlequin-red-deep);
+        --thirdary-accent-color: var(--motley-teal-deep);
+
+        --primary-border-color: rgba(21, 16, 30, 0.1);
+        --secondary-border-color: rgba(21, 16, 30, 0.2);
+        --thirdary-border-color: rgba(21, 16, 30, 0.05);
+
+        --primary-font-color: var(--court-ink);
+        --secondary-font-color: #3F3550;
+        --thirdary-font-color: #6B6078;
+
+        --link-color: var(--harlequin-red-deep);
+        --on-accent-color: var(--court-ink);
+        --code-bg-color: var(--court-ink);
+        --code-font-color: #F2E9D8;
+    }
+}
+
+* {
+    padding: 0;
+    margin: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background-color: var(--primary-bg-color);
+    color: var(--primary-font-color);
+    font-family: var(--font-text);
+    line-height: 1.6;
+}
+
+a {
+    color: var(--link-color);
+}
+
+:focus-visible {
+    outline: 2px solid var(--primary-accent-color);
+    outline-offset: 2px;
+}
+
+/* Faixa de retalhos: losangos de arlequim */
+.motley {
+    height: 10px;
+    background-color: var(--court-ink);
+    background-image:
+        linear-gradient(45deg, var(--harlequin-red) 25%, transparent 25%, transparent 75%, var(--harlequin-red) 75%),
+        linear-gradient(45deg, var(--jester-gold) 25%, transparent 25%, transparent 75%, var(--jester-gold) 75%);
+    background-size: 20px 20px;
+    background-position: 0 0, 10px 10px;
+}
+
+.topbar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    height: var(--topbar-height);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0 1.5rem;
+    background-color: var(--primary-bg-color);
+    border-bottom: 1px solid var(--primary-border-color);
+}
+
+.brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    color: var(--primary-font-color);
+    text-decoration: none;
+    font-family: var(--font-display);
+    font-size: 1.75rem;
+    line-height: 1;
+}
+
+.brand svg {
+    width: 28px;
+    height: 28px;
+}
+
+.topnav {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+}
+
+.topnav a {
+    color: var(--secondary-font-color);
+    text-decoration: none;
+    font-size: 0.95rem;
+}
+
+.topnav a:hover {
+    color: var(--primary-font-color);
+}
