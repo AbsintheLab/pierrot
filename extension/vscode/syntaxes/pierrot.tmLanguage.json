@@ -288,5 +288,23 @@
                 }
             ]
         }
+    },
+    "injections": {
+        "L:source.pierrot meta.type.annotation": {
+            "patterns": [
+                {
+                    "match": "\\b(regex)\\b",
+                    "name": "support.type.primitive.pierrot"
+                }
+            ]
+        },
+        "L:source.pierrot source.ts -comment -string -meta.type": {
+            "patterns": [
+                {
+                    "match": "\\b(writte|click|hover|unhover|focus|unfocus|press|expect)(?=\\s*\\()",
+                    "name": "support.function.pierrot"
+                }
+            ]
+        }
     }
 }
