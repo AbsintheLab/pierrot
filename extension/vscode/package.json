@@ -3,7 +3,7 @@
     "displayName": "Pierrot",
     "description": "Syntax highlighting, autocomplete e snippets para arquivos .pierrot",
     "publisher": "viitojooj",
-    "version": "0.3.13",
+    "version": "0.3.14",
     "license": "MIT",
     "engines": {
         "vscode": "^1.80.0"
@@ -49,6 +49,16 @@
                 "path": "./snippets/pierrot.json"
             }
         ],
+        "configuration": {
+            "title": "Pierrot",
+            "properties": {
+                "pierrot.path": {
+                    "type": "string",
+                    "default": "pierrot",
+                    "description": "Caminho do executável `pierrot`, usado para mostrar erros de sintaxe (`pierrot check`) enquanto você digita."
+                }
+            }
+        },
         "jsonValidation": [
             {
                 "fileMatch": "settings.pierrot.json",
