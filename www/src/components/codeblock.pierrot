@@ -1,0 +1,72 @@
+<script>
+    let code: string;
+    let label: string;
+    let copied: boolean = false;
+
+    function copiar(texto: string): void {
+        navigator.clipboard.writeText(texto);
+        copied = true;
+        time.Sleep(2).sec();
+        copied = false;
+    }
+</script>
+
+<figure class="codeblock">
+    <figcaption class="codeblock-bar">
+        <span class="codeblock-label">${label}</span>
+        <button class="codeblock-copy" @click={copiar(code)}>
+            @if copied
+                ${i18n.ui.copied}
+            @else
+                ${i18n.ui.copy}
+            @end
+        </button>
+    </figcaption>
+    <pre class="codeblock-pre"><code>${code}</code></pre>
+</figure>
+
+<style>
+    .codeblock {
+        margin: 1.25rem 0;
+        background-color: var(--code-bg-color);
+        border: 1px solid var(--secondary-border-color);
+        border-radius: var(--border-radius-med);
+        overflow: hidden;
+    }
+
+    .codeblock-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.4rem 0.5rem 0.4rem 1rem;
+        border-bottom: 1px solid rgba(246, 241, 231, 0.08);
+        font-family: var(--font-code);
+        font-size: 0.75rem;
+        color: #8F859E;
+    }
+
+    .codeblock-copy {
+        background-color: transparent;
+        color: #BDB3C9;
+        border: 1px solid rgba(246, 241, 231, 0.16);
+        border-radius: var(--border-radius-sml);
+        padding: 0.15rem 0.6rem;
+        font-family: var(--font-code);
+        font-size: 0.75rem;
+        cursor: pointer;
+    }
+
+    .codeblock-copy:hover {
+        color: var(--jester-gold);
+        border-color: var(--jester-gold);
+    }
+
+    .codeblock-pre {
+        padding: 1rem;
+        overflow-x: auto;
+        font-family: var(--font-code);
+        font-size: 0.875rem;
+        line-height: 1.7;
+        color: var(--code-font-color);
+    }
+</style>
