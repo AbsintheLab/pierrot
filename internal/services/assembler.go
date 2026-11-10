@@ -66,6 +66,7 @@ func Build(p *entities.Project) (*entities.BuildResult, []entities.Diag) {
 		b.rootRedirect()
 	}
 	b.statics(layout)
+	b.sitemap(layout)
 	if b.cspInHeaders() {
 		b.writeHeaders()
 	}
@@ -1054,6 +1055,9 @@ func (b *builder) statics(layout *entities.CodeInput) {
 		copyFile(absPath(layoutDir, v), "", "robots.txt")
 		skip[absPath(layoutDir, v)] = true
 	}
+	if src, found, _ := sitemapSource(layout); found && src != "" {
+		skip[src] = true
+	}
 	if v, ok := metaString(layout.Meta, "Llms"); ok {
 		copyFile(absPath(layoutDir, v), "", "llms.txt")
 		skip[absPath(layoutDir, v)] = true
@@ -1133,21 +1137,7 @@ func (b *builder) getEnv() map[string]string {
 		b.errAt(b.p.Entry, "dev.dotenv aponta para "+path+" mas o arquivo não pôde ser lido")
 		return b.env
 	}
-	for _, line := range strings.Split(string(data), "\n") {
-		line = strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(line), "export "))
-		if line == "" || strings.HasPrefix(line, "#") {
-			continue
-		}
-		k, v, ok := strings.Cut(line, "=")
-		if !ok {
-			continue
-		}
-		v = strings.TrimSpace(v)
-		if len(v) >= 2 && (v[0] == '"' || v[0] == '\'') && v[len(v)-1] == v[0] {
-			v = v[1 : len(v)-1]
-		}
-		b.env[strings.TrimSpace(k)] = v
-	}
+	b.env = ParseDotenv(string(data))
 	return b.env
 }
 
@@ -1239,4 +1229,26 @@ func hrefIsFile(p string) bool {
 	}
 	last := p[strings.LastIndex(p, "/")+1:]
 	return strings.Contains(last, ".")
+}
+
+// ParseDotenv lê o formato KEY=valor de um .env (aceita `export`, comentários
+// com # e valores entre aspas).
+func ParseDotenv(data string) map[string]string {
+	env := map[string]string{}
+	for _, line := range strings.Split(data, "\n") {
+		line = strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(line), "export "))
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		k, v, ok := strings.Cut(line, "=")
+		if !ok {
+			continue
+		}
+		v = strings.TrimSpace(v)
+		if len(v) >= 2 && (v[0] == '"' || v[0] == '\'') && v[len(v)-1] == v[0] {
+			v = v[1 : len(v)-1]
+		}
+		env[strings.TrimSpace(k)] = v
+	}
+	return env
 }
