@@ -139,6 +139,8 @@ export const bnd = (el, getter, setter) => {
   });
   return el;
 };
+const fields = (ns) =>
+  ns.flatMap((n) => n.nodeType === 1 ? [...(n.matches("input,textarea,select") ? [n] : []), ...n.querySelectorAll("input,textarea,select")] : []);
 export const block = (id, fn, inside) => {
   const el = q(id);
   let sig = null;
@@ -153,9 +155,20 @@ export const block = (id, fn, inside) => {
     const s = next.map((n) => n.nodeType === 1 ? n.outerHTML : n.textContent).join("\0");
     if (s === sig) return;
     sig = s;
-    if (inside) return el.replaceChildren(...next);
-    for (const n of nodes) n.remove();
-    nodes = next;
-    el.before(...next);
+    const a = document.activeElement;
+    const i = fields(inside ? [...el.childNodes] : nodes).indexOf(a);
+    const sel = i < 0 ? null : [a.selectionStart, a.selectionEnd];
+    if (inside) el.replaceChildren(...next);
+    else {
+      for (const n of nodes) n.remove();
+      nodes = next;
+      el.before(...next);
+    }
+    const f = i < 0 ? null : fields(next)[i];
+    if (!f) return;
+    f.focus();
+    try {
+      f.setSelectionRange(...sel);
+    } catch {}
   });
 };
