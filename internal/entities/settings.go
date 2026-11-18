@@ -26,6 +26,10 @@ type Dev struct {
 	Port       string `json:"port" yaml:"port" xml:"port"`
 	StrictPort bool   `json:"strictPort" yaml:"strictPort" xml:"strictPort"`
 	Dotenv     string `json:"dotenv" yaml:"dotenv" xml:"dotenv"`
+	// Proxy manda um prefixo do dev server para outro serviço, sem CORS e sem
+	// liberar a origem na CSP: {"/api/identity": "http://localhost:8080"} faz
+	// /api/identity/v1/x chegar em http://localhost:8080/v1/x (o prefixo sai).
+	Proxy map[string]string `json:"proxy,omitempty" yaml:"proxy,omitempty" xml:"proxy,omitempty"`
 }
 
 type Prd struct {
@@ -37,7 +41,11 @@ type Prd struct {
 	MangleNames   *bool  `json:"mangleNames" yaml:"mangleNames" xml:"mangleNames"`
 	FontSubset    string `json:"fontSubset" yaml:"fontSubset" xml:"fontSubset"`
 	CSP           string `json:"csp" yaml:"csp" xml:"csp"`
-	Domain        string `json:"domain" yaml:"domain" xml:"domain"`
+	// ConnectSrc são as origens extras de connect-src (fetch, XHR, SSE) da CSP
+	// de produção, ex.: ["https://api.murkio.com"]. O 'self' já vem sempre que o
+	// código faz requisição.
+	ConnectSrc []string `json:"connectSrc,omitempty" yaml:"connectSrc,omitempty" xml:"connectSrc,omitempty"`
+	Domain     string   `json:"domain" yaml:"domain" xml:"domain"`
 }
 
 type Lib []string
