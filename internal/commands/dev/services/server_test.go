@@ -293,3 +293,32 @@ func TestListenPort(t *testing.T) {
 		t.Error("porta inválida")
 	}
 }
+
+func TestWriteSourceSitemap(t *testing.T) {
+	root := t.TempDir()
+	var logs []string
+	d := newDevServer(root, &entities.Settings{}, func(f string, a ...any) { logs = append(logs, f) })
+	path := filepath.Join(root, "src", "assets", "sitemap.xml")
+	out := &entities.CodeOutput{Name: "sitemap.xml", Path: path, Document: entities.Document("<urlset/>")}
+
+	d.writeSourceSitemap(out)
+	got, err := os.ReadFile(path)
+	if err != nil || string(got) != "<urlset/>" {
+		t.Fatalf("o dev devia gravar o sitemap no src: %q %v", got, err)
+	}
+	if !d.isSelfWrite(path) {
+		t.Error("a gravação do próprio dev não pode disparar outro rebuild")
+	}
+
+	n := len(logs)
+	d.writeSourceSitemap(out)
+	if len(logs) != n {
+		t.Error("conteúdo igual não deve regravar nem logar de novo")
+	}
+
+	os.WriteFile(path, []byte("<urlset>editado</urlset>"), 0o644)
+	if d.isSelfWrite(path) {
+		t.Error("edição do autor tem que disparar rebuild")
+	}
+	d.writeSourceSitemap(nil)
+}
