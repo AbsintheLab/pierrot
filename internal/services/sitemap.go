@@ -61,6 +61,24 @@ func analyzeSitemap(p *entities.Project) []entities.Diag {
 	return diags
 }
 
+// sitemapMark é a marca que o pierrot põe no sitemap que ele mesmo gravou em
+// src. Com a marca, o arquivo é dele e é refeito a cada build; sem a marca, é
+// do autor e é publicado como está.
+const sitemapMark = "<!-- gerado pelo pierrot dev: é refeito a cada save; apague esta linha para escrever o seu à mão -->"
+
+func isGeneratedSitemap(data []byte) bool {
+	return bytes.Contains(data, []byte(sitemapMark))
+}
+
+// markSitemap põe a marca logo depois da declaração <?xml ?>.
+func markSitemap(xml string) string {
+	i := strings.Index(xml, "\n")
+	if i < 0 {
+		return xml
+	}
+	return xml[:i+1] + sitemapMark + "\n" + xml[i+1:]
+}
+
 // sitemapXML monta o sitemap.xml com uma URL por página do site. A página 404
 // e as rotas com [param] ficam de fora: não existe uma URL única para elas.
 func sitemapXML(domain string, pages []entities.Page) string {
@@ -84,19 +102,23 @@ func sitemapXML(domain string, pages []entities.Page) string {
 }
 
 // sitemap grava o sitemap.xml na raiz do build quando o settings tem
-// prd.domain. Com set.Sitemap apontando para um arquivo que existe, esse
-// arquivo é publicado como está; senão o sitemap é gerado com uma URL por
-// página. O robots.txt da raiz ganha, na última linha, "Sitemap: <url>".
+// prd.domain. Com set.Sitemap apontando para um arquivo do autor (sem a marca
+// de gerado), esse arquivo é publicado como está; senão o sitemap é gerado com
+// uma URL por página, e uma cópia marcada vai em res.SourceSitemap para o
+// pierrot dev gravar no src. O robots.txt da raiz ganha, na última linha, "Sitemap: <url>".
 func (b *builder) sitemap(layout *entities.CodeInput) {
 	domain, ok, _ := sitemapDomain(b.p.Settings)
 	if !ok {
 		return
 	}
 	b.robotsSitemap(domain + "/" + sitemapFile)
-	doc := entities.Document(sitemapXML(domain, b.p.Pages))
+	gen := sitemapXML(domain, b.p.Pages)
+	doc := entities.Document(gen)
 	if src, found, _ := sitemapSource(layout); found && src != "" {
-		if data, err := os.ReadFile(src); err == nil {
+		if data, err := os.ReadFile(src); err == nil && !isGeneratedSitemap(data) {
 			doc = data
+		} else {
+			b.res.SourceSitemap = &entities.CodeOutput{Name: filepath.Base(src), Path: src, Document: entities.Document(markSitemap(gen))}
 		}
 	}
 	b.res.Outputs = append(b.res.Outputs, entities.CodeOutput{Name: sitemapFile, Document: doc})

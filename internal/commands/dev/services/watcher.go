@@ -72,6 +72,9 @@ func watch(ctx context.Context, d *devServer) error {
 			if isTempFile(ev.Name) {
 				continue
 			}
+			if d.isSelfWrite(ev.Name) {
+				continue
+			}
 			if ev.Has(fsnotify.Create) {
 				if st, err := os.Stat(ev.Name); err == nil && st.IsDir() && !skip(ev.Name) {
 					add(ev.Name)

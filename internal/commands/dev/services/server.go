@@ -1,12 +1,16 @@
 package commands_dev_services
 
 import (
+	"bytes"
 	_ "embed"
 	"encoding/json"
 	"fmt"
 	"html"
 	"mime"
 	"net/http"
+	"net/http/httputil"
+	"net/url"
+	"os"
 	"path"
 	"path/filepath"
 	"regexp"
@@ -185,6 +189,10 @@ type devServer struct {
 
 	mu       sync.Mutex
 	lastWarn map[string]bool
+
+	selfMu   sync.Mutex
+	selfPath string
+	selfData []byte
 }
 
 func newDevServer(root string, settings *entities.Settings, logf func(string, ...any)) *devServer {
@@ -199,6 +207,8 @@ func (d *devServer) devSettings() *entities.Settings {
 	s.Prd.InlineLimit = -1
 	s.Prd.Compress = false
 	s.Prd.CSP = "meta"
+	// Em dev a API vai pelo dev.proxy (mesma origem): as origens de produção não entram na CSP.
+	s.Prd.ConnectSrc = nil
 	return &s
 }
 
@@ -223,6 +233,7 @@ func (d *devServer) rebuild() {
 
 	cur := newSite(res.Outputs)
 	d.state.Store(cur)
+	d.writeSourceSitemap(res.SourceSitemap)
 	for _, w := range res.Warnings {
 		if !d.lastWarn[w] {
 			d.logf("aviso: %s", w)
@@ -262,8 +273,28 @@ func (d *devServer) handler() http.Handler {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Write(clientJS)
 	})
+	d.proxies(mux)
 	mux.HandleFunc("/", d.page)
 	return mux
+}
+
+// proxies monta o dev.proxy: cada prefixo vira um reverse proxy para o destino e
+// o prefixo sai antes de encaminhar (/api/identity/v1/x vai para
+// http://localhost:8080/v1/x). O front chama a própria origem, então a CSP de dev
+// (connect-src 'self') basta e a API não precisa de CORS em dev.
+func (d *devServer) proxies(mux *http.ServeMux) {
+	for prefix, target := range d.settings.Load().Dev.Proxy {
+		u, err := url.Parse(target)
+		if err != nil || u.Scheme == "" || u.Host == "" {
+			d.logf("dev.proxy %q: destino inválido %q", prefix, target)
+			continue
+		}
+		if !strings.HasPrefix(prefix, "/") || strings.HasSuffix(prefix, "/") || prefix == "/" {
+			d.logf("dev.proxy %q: o prefixo tem que começar com / e não pode terminar com /", prefix)
+			continue
+		}
+		mux.Handle(prefix+"/", http.StripPrefix(prefix, httputil.NewSingleHostReverseProxy(u)))
+	}
 }
 
 func (d *devServer) page(w http.ResponseWriter, r *http.Request) {
@@ -349,4 +380,45 @@ func (d *devServer) events(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+}
+
+// writeSourceSitemap grava o sitemap gerado em set.Sitemap (dentro do src),
+// para o autor ver o arquivo sem rodar o build. Só escreve quando o conteúdo
+// muda e nunca toca num arquivo do autor (o builder já separa os dois casos).
+func (d *devServer) writeSourceSitemap(out *entities.CodeOutput) {
+	if out == nil || out.Path == "" {
+		return
+	}
+	if cur, err := os.ReadFile(out.Path); err == nil && bytes.Equal(cur, out.Document) {
+		return
+	}
+	d.selfMu.Lock()
+	d.selfPath, d.selfData = out.Path, out.Document
+	d.selfMu.Unlock()
+	if err := os.MkdirAll(filepath.Dir(out.Path), 0o755); err != nil {
+		d.logf("aviso: não consegui gravar o sitemap: %v", err)
+		return
+	}
+	if err := os.WriteFile(out.Path, out.Document, 0o644); err != nil {
+		d.logf("aviso: não consegui gravar o sitemap: %v", err)
+		return
+	}
+	rel, err := filepath.Rel(d.root, out.Path)
+	if err != nil {
+		rel = out.Path
+	}
+	d.logf("sitemap atualizado em %s", rel)
+}
+
+// isSelfWrite diz se o evento é a gravação do próprio dev no sitemap do src,
+// para o watcher não refazer o build por causa dela.
+func (d *devServer) isSelfWrite(path string) bool {
+	d.selfMu.Lock()
+	p, want := d.selfPath, d.selfData
+	d.selfMu.Unlock()
+	if p == "" || filepath.Clean(path) != filepath.Clean(p) {
+		return false
+	}
+	got, err := os.ReadFile(p)
+	return err == nil && bytes.Equal(got, want)
 }

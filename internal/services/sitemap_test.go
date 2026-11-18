@@ -167,3 +167,61 @@ func TestRobotsUntouchedWithoutDomain(t *testing.T) {
 		t.Errorf("sem prd.domain o robots.txt não muda, veio %q", got)
 	}
 }
+
+func TestSitemapGeneratedFileInSrcIsRegenerated(t *testing.T) {
+	files := sitemapSite(`set.Sitemap("./assets/sitemap.xml");`)
+	files["src/assets/sitemap.xml"] = "<?xml version=\"1.0\"?>\n" + sitemapMark + "\n<urlset><url><loc>https://velho.com/</loc></url></urlset>\n"
+	res, diags := projectWith(t, files, domain("https://murkio.com"))
+	if len(diags) > 0 {
+		t.Fatal(diags)
+	}
+	xml, _ := outputAt(res, "", "sitemap.xml")
+	if strings.Contains(xml, "velho.com") || !strings.Contains(xml, "<loc>https://murkio.com/about/</loc>") {
+		t.Errorf("o sitemap marcado devia ser refeito:\n%s", xml)
+	}
+	if strings.Contains(xml, sitemapMark) {
+		t.Error("a marca não vai para o sitemap publicado")
+	}
+	if res.SourceSitemap == nil || !strings.Contains(string(res.SourceSitemap.Document), sitemapMark) ||
+		!strings.HasSuffix(res.SourceSitemap.Path, "sitemap.xml") {
+		t.Errorf("faltou o sitemap marcado para o dev gravar no src: %+v", res.SourceSitemap)
+	}
+	if strings.Index(string(res.SourceSitemap.Document), "<?xml") != 0 {
+		t.Error("a declaração <?xml ?> tem que continuar na primeira linha")
+	}
+}
+
+func TestSitemapMissingFileIsGeneratedForSrc(t *testing.T) {
+	res, diags := projectWith(t, sitemapSite(`set.Sitemap("./assets/sitemap.xml");`), domain("https://murkio.com"))
+	if len(diags) > 0 {
+		t.Fatal(diags)
+	}
+	if res.SourceSitemap == nil {
+		t.Fatal("sem o arquivo no src, o dev precisa receber o gerado para gravar")
+	}
+}
+
+func TestSitemapAuthorFileIsNeverOverwritten(t *testing.T) {
+	files := sitemapSite(`set.Sitemap("./assets/sitemap.xml");`)
+	files["src/assets/sitemap.xml"] = "<urlset><url><loc>https://meu.com/</loc></url></urlset>"
+	res, diags := projectWith(t, files, domain("https://murkio.com"))
+	if len(diags) > 0 {
+		t.Fatal(diags)
+	}
+	if res.SourceSitemap != nil {
+		t.Error("arquivo do autor (sem marca) não pode ser sobrescrito pelo dev")
+	}
+	if xml, _ := outputAt(res, "", "sitemap.xml"); !strings.Contains(xml, "meu.com") {
+		t.Errorf("o arquivo do autor devia ser publicado como está:\n%s", xml)
+	}
+}
+
+func TestSitemapWithoutSetSitemapWritesNothingToSrc(t *testing.T) {
+	res, diags := projectWith(t, sitemapSite(""), domain("https://murkio.com"))
+	if len(diags) > 0 {
+		t.Fatal(diags)
+	}
+	if res.SourceSitemap != nil {
+		t.Error("sem set.Sitemap não há onde gravar no src")
+	}
+}

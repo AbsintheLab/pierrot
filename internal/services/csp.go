@@ -12,15 +12,16 @@ import (
 )
 
 type cspInput struct {
-	tree      []*entities.Node
-	css       string
-	connect   bool
-	imgJS     bool
-	icon      bool
-	noIcon    bool
-	cssLinks  []string
-	scriptSrc []string
-	styleSrc  []string
+	tree       []*entities.Node
+	css        string
+	connect    bool
+	connectSrc []string
+	imgJS      bool
+	icon       bool
+	noIcon     bool
+	cssLinks   []string
+	scriptSrc  []string
+	styleSrc   []string
 }
 
 var (
@@ -188,6 +189,11 @@ func buildCSP(in cspInput) string {
 	}
 	if in.connect {
 		add("connect-src", "'self'")
+	}
+	for _, s := range in.connectSrc {
+		if s = strings.TrimSpace(s); s != "" {
+			add("connect-src", s)
+		}
 	}
 	if in.imgJS {
 		add("img-src", "'self'", "data:")

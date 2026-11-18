@@ -977,7 +977,7 @@ func (b *builder) document(pc *pageCtx, tree []*entities.Node, css string, conne
 			icon = b.assetURL(pc.layout, v)
 		}
 	}
-	policy := buildCSP(cspInput{tree: tree, css: css, connect: connect, imgJS: imgJS, icon: icon != "", noIcon: icon == "", cssLinks: pc.links, scriptSrc: scriptSrc, styleSrc: styleSrc})
+	policy := buildCSP(cspInput{tree: tree, css: css, connect: connect, connectSrc: b.p.Settings.GetPrd().ConnectSrc, imgJS: imgJS, icon: icon != "", noIcon: icon == "", cssLinks: pc.links, scriptSrc: scriptSrc, styleSrc: styleSrc})
 
 	h.WriteString("<!doctype html>")
 	if len(fx.html) > 0 {

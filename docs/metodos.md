@@ -94,6 +94,8 @@ Publica o `sitemap.xml` na raiz do build. O caminho é relativo ao arquivo que c
 
 O sitemap só é gerado se o [`settings`](#prd) tiver `prd.domain` (ex.: `"https://murkio.com"`); sem o domínio, `set.Sitemap` dá erro. Build, `pierrot dev` e testes geram o arquivo, com uma URL para cada página. A página `404` e as rotas com `[param]` ficam de fora, e com [i18n](./i18n.md) entra uma URL por idioma. Um arquivo seu no caminho de `set.Sitemap` tem prioridade sobre o gerado.
 
+Com `set.Sitemap`, o `pierrot dev` também grava o sitemap gerado nesse caminho, dentro do `src` (por exemplo `src/assets/sitemap.xml`), e o refaz a cada save. Assim você confere o arquivo sem rodar o build. O arquivo gravado leva uma linha de comentário `<!-- gerado pelo pierrot dev ... -->`; é ela que diz ao pierrot que o arquivo é dele. Para escrever o seu à mão, apague essa linha: sem ela o pierrot nunca mais mexe no arquivo. O arquivo não vai para o `.gitignore`: pode (e deve) ir para o git, porque o sitemap é público.
+
 Se o site tem [`set.Robots`](#setrobotscaminho), o build acrescenta `Sitemap: https://meusite.com/sitemap.xml` na última linha do `robots.txt` publicado (o arquivo em `src` não muda). Se o seu `robots.txt` já tem uma linha `Sitemap:`, ele fica como está.
 
 ### `set.I18N(pasta)`
@@ -456,7 +458,7 @@ Lista de libs npm instaladas, no formato `"nome@versão[hash]"`. Quem escreve ne
 
 | Comando | O que faz |
 |---|---|
-| `pierrot init <nome>` | Cria um projeto novo. |
+| `pierrot init <nome>` | Cria um projeto novo, com um `.gitignore` que já exclui `build/`, `.env` e chaves (`*.pem`, `*.key`). |
 | `pierrot dev` | Servidor de desenvolvimento: recompila ao salvar, troca só o CSS quando só ele mudou e mostra erros de compilação na página. |
 | `pierrot build` | Gera `./build`, só arquivos estáticos. |
 | `pierrot get <pacote[@versão]>` | Instala uma lib npm e anota em `settings.lib`. Sem argumentos, reinstala o que está em `settings.lib`. |

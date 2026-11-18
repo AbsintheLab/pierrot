@@ -42,6 +42,7 @@ func (s *ProjectService) CreateFiles(projectName string) error {
 		content []byte
 	}{
 		{"settings.json", projectName, templates.SettingsJSON},
+		{".gitignore", projectName, templates.Gitignore},
 		{"main.pierrot", sourceFolder, utils.FormatPierrotMainFile(projectName)},
 		{"styles.css", sourceFolder, templates.StylesCss},
 		{"robots.txt", assetsFolder, templates.RobotsTXT},
