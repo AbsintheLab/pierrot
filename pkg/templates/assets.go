@@ -27,3 +27,6 @@ var HomeStyleCSS []byte
 
 //go:embed styles.css.tmpl
 var StylesCss []byte
+
+//go:embed gitignore.tmpl
+var Gitignore []byte
