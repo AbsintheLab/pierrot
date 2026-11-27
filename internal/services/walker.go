@@ -16,6 +16,14 @@ func Load(root string, settings *entities.Settings) (*entities.Project, []entiti
 	if entry == "" {
 		entry = "./src/main.pierrot"
 	}
+	// Arquivo único: um layout só com <Page /> (que não existe em disco) aponta
+	// para o arquivo, que vira a página "/".
+	single := settings.GetDev().File
+	var entrySrc []byte
+	if single != "" {
+		entry = filepath.Join(filepath.Dir(single), ".pierrot-single")
+		entrySrc = []byte(fmt.Sprintf("<script>\nimport { Single } from %q;\nset.Default(Single);\n</script><Page />", "./"+filepath.Base(single)))
+	}
 	p := &entities.Project{
 		Root:     root,
 		Settings: settings,
@@ -39,6 +47,9 @@ func Load(root string, settings *entities.Settings) (*entities.Project, []entiti
 			return
 		}
 		src, err := os.ReadFile(path)
+		if entrySrc != nil && path == p.Entry {
+			src, err = entrySrc, nil
+		}
 		if err != nil {
 			diags = append(diags, entities.Diag{Pos: from, Msg: fmt.Sprintf("não consegui ler %s: %v", rel(root, []string{path})[0], err)})
 			return
@@ -94,6 +105,9 @@ func Load(root string, settings *entities.Settings) (*entities.Project, []entiti
 	}
 
 	pagesDir := filepath.Join(p.SrcDir, "pages")
+	if single != "" {
+		pagesDir = "" // sem pasta de páginas: WalkDir falha e nada é encontrado
+	}
 	var found []entities.Page
 	filepath.WalkDir(pagesDir, func(path string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() || d.Name() != "index.pierrot" {

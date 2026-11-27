@@ -15,10 +15,13 @@ pierrot init meu-site     # cria o projeto
 cd meu-site
 pierrot dev               # servidor de desenvolvimento com recarga (porta 3000)
 pierrot build             # gera ./build, só arquivos estáticos
+pierrot dev pagina.pierrot   # um arquivo solto, com qualquer nome, sem projeto
+pierrot build pagina.pierrot # gera build/index.html ao lado do arquivo
 pierrot get chart.js      # instala uma lib npm (fica em ~/pierrot, registrada em settings.json)
 pierrot download          # instala o que está anotado em settings.lib
 pierrot test              # roda os arquivos *_test.pierrot
 pierrot check             # aponta erros de sintaxe nos .pierrot, sem compilar
+pierrot tauri dev         # abre como app desktop (Tauri); antes: pierrot tauri init
 ```
 
 O resultado de `pierrot build` é uma pasta de arquivos: copie para qualquer hospedagem estática.

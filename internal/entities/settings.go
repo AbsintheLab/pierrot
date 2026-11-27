@@ -26,6 +26,9 @@ type Dev struct {
 	Port       string `json:"port" yaml:"port" xml:"port"`
 	StrictPort bool   `json:"strictPort" yaml:"strictPort" xml:"strictPort"`
 	Dotenv     string `json:"dotenv" yaml:"dotenv" xml:"dotenv"`
+	// File liga o modo de arquivo único (pierrot dev|build <arquivo.pierrot>): o
+	// arquivo vira a página "/" sem layout nem pastas. Só vem da linha de comando.
+	File string `json:"-" yaml:"-" xml:"-"`
 	// Proxy manda um prefixo do dev server para outro serviço, sem CORS e sem
 	// liberar a origem na CSP: {"/api/identity": "http://localhost:8080"} faz
 	// /api/identity/v1/x chegar em http://localhost:8080/v1/x (o prefixo sai).
@@ -46,6 +49,9 @@ type Prd struct {
 	// código faz requisição.
 	ConnectSrc []string `json:"connectSrc,omitempty" yaml:"connectSrc,omitempty" xml:"connectSrc,omitempty"`
 	Domain     string   `json:"domain" yaml:"domain" xml:"domain"`
+	// Tauri liga o build para app desktop (pierrot build --tauri): sem 404.html,
+	// regras de hospedagem, sitemap nem .gz/.br. Só vem da flag, não do arquivo.
+	Tauri bool `json:"-" yaml:"-" xml:"-"`
 }
 
 type Lib []string
@@ -94,6 +100,7 @@ func (e *Prd) GetFontSubset() string              { return e.FontSubset }
 func (e *Prd) SetFontSubset(value string)         { e.FontSubset = value }
 func (e *Prd) GetCSP() string                     { return e.CSP }
 func (e *Prd) SetCSP(value string)                { e.CSP = value }
+func (e *Prd) GetTauri() bool                     { return e.Tauri }
 func (e *Prd) GetDomain() string                  { return e.Domain }
 func (e *Prd) SetDomain(value string)             { e.Domain = value }
 func (e *Prd) SetMangleNames(value bool)          { e.MangleNames = &value }

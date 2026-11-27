@@ -27,7 +27,7 @@ func (s *BuildService) Compile(root string, settings *entities.Settings) ([]enti
 		return nil, nil, err
 	}
 	outputs := result.Outputs
-	if settings.GetPrd().GetCompress() {
+	if settings.GetPrd().GetCompress() && !settings.GetPrd().GetTauri() {
 		outputs = append(outputs, compressAll(outputs)...)
 	}
 	return outputs, result.Warnings, nil

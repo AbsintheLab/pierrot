@@ -30,3 +30,21 @@ var StylesCss []byte
 
 //go:embed gitignore.tmpl
 var Gitignore []byte
+
+//go:embed tauri.conf.json.tmpl
+var TauriConf []byte
+
+//go:embed tauri.Cargo.toml.tmpl
+var TauriCargo []byte
+
+//go:embed tauri.build.rs.tmpl
+var TauriBuildRS []byte
+
+//go:embed tauri.main.rs.tmpl
+var TauriMainRS []byte
+
+//go:embed tauri.capability.json.tmpl
+var TauriCapability []byte
+
+//go:embed tauri.gitignore.tmpl
+var TauriGitignore []byte

@@ -68,6 +68,11 @@ export const tSleep = (n) => {
   for (const k in UNITS) o[k] = () => sleep(n * UNITS[k]);
   return o;
 };
+export const tInvoke = (cmd, args) => {
+  const t = window.__TAURI__;
+  if (!t) return Promise.reject(new Error("tauri.Invoke só funciona dentro do Tauri (pierrot tauri dev)"));
+  return t.core.invoke(cmd, args).finally(() => setTimeout(update, 0));
+};
 export const update = () => {
   for (const b of binds) b();
 };

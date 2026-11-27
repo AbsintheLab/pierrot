@@ -15,6 +15,7 @@ type cspInput struct {
 	tree       []*entities.Node
 	css        string
 	connect    bool
+	tauri      bool
 	connectSrc []string
 	imgJS      bool
 	icon       bool
@@ -190,6 +191,9 @@ func buildCSP(in cspInput) string {
 	if in.connect {
 		add("connect-src", "'self'")
 	}
+	if in.tauri {
+		add("connect-src", "ipc:", "http://ipc.localhost")
+	}
 	for _, s := range in.connectSrc {
 		if s = strings.TrimSpace(s); s != "" {
 			add("connect-src", s)
@@ -231,6 +235,8 @@ var (
 
 	reNpmJS = regexp.MustCompile(`\b(?:from|import)\s*["'][^/."'][^"']*["']`)
 )
+
+var reTauriJS = regexp.MustCompile(`\btauri\.Invoke\(`)
 
 func jsCaps(code string) (connect, img bool) {
 	if reNpmJS.MatchString(code) {

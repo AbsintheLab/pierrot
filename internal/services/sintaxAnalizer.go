@@ -65,7 +65,7 @@ func Analyze(p *entities.Project) []entities.Diag {
 			diags = append(diags, entities.Diag{Pos: entities.Pos{File: path, Line: 1, Col: 1}, Msg: "i18n só funciona no template (${i18n.chave}); no <script> use texto fixo"})
 		}
 		for _, bad := range unknownAPI(code.Script) {
-			diags = append(diags, entities.Diag{Pos: entities.Pos{File: path, Line: 1, Col: 1}, Msg: bad + " não existe (get: Path, Param, Status, Dotenv; client: Redirect; time: Sleep)"})
+			diags = append(diags, entities.Diag{Pos: entities.Pos{File: path, Line: 1, Col: 1}, Msg: bad + " não existe (get: Path, Param, Status, Dotenv; client: Redirect; time: Sleep; tauri: Invoke)"})
 		}
 		walkNodes(code.Template, func(n *entities.Node) {
 			exprs := []string{}
@@ -82,7 +82,7 @@ func Analyze(p *entities.Project) []entities.Diag {
 			}
 			for _, x := range exprs {
 				for _, bad := range unknownAPI(x) {
-					diags = append(diags, entities.Diag{Pos: n.Pos, Msg: bad + " não existe (get: Path, Param, Status, Dotenv; client: Redirect; time: Sleep)"})
+					diags = append(diags, entities.Diag{Pos: n.Pos, Msg: bad + " não existe (get: Path, Param, Status, Dotenv; client: Redirect; time: Sleep; tauri: Invoke)"})
 				}
 			}
 			diags = append(diags, analyzeI18n(p, code, n)...)

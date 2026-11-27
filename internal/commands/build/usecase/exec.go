@@ -10,6 +10,7 @@ import (
 
 	contracts "github.com/ViitoJooj/pierrot/internal/commands/build/contracts"
 	services "github.com/ViitoJooj/pierrot/internal/commands/build/services"
+	"github.com/ViitoJooj/pierrot/internal/entities"
 	"github.com/ViitoJooj/pierrot/internal/utils"
 	"github.com/spf13/cobra"
 )
@@ -17,9 +18,18 @@ import (
 func Exec(cmd *cobra.Command, args []string) {
 	var buildService contracts.BuildProjectContract = services.NewBuildService()
 
-	settings, err := utils.LoadSettings()
+	var settings *entities.Settings
+	var err error
+	if len(args) == 1 {
+		settings, err = utils.SingleFile(args[0])
+	} else {
+		settings, err = utils.LoadSettings()
+	}
 	if err != nil {
 		fail(err)
+	}
+	if t, _ := cmd.Flags().GetBool("tauri"); t {
+		settings.GetPrd().Tauri = true
 	}
 	root, err := os.Getwd()
 	if err != nil {
