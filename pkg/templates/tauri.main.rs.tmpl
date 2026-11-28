@@ -1,0 +1,14 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+// No Pierrot: import { ola } from "@tauri/main.rs";  e depois  await ola("mundo")
+#[tauri::command]
+fn ola(nome: String) -> String {
+    format!("Olá, {nome}! (vindo do Rust)")
+}
+
+fn main() {
+    tauri::Builder::default()
+        .invoke_handler(tauri::generate_handler![ola])
+        .run(tauri::generate_context!())
+        .expect("erro ao iniciar o Tauri");
+}

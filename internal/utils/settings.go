@@ -3,6 +3,7 @@ package utils
 import (
 	"encoding/json"
 	"encoding/xml"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -19,6 +20,9 @@ var settingsCandidates = []string{
 	"settings.xml",
 }
 
+// ErrNoSettings: a pasta não tem settings.json/yaml/yml/xml (não é um projeto).
+var ErrNoSettings = errors.New("nenhum arquivo de settings encontrado")
+
 func findSettingsFile(dir string) (string, error) {
 	for _, name := range settingsCandidates {
 		path := filepath.Join(dir, name)
@@ -26,7 +30,7 @@ func findSettingsFile(dir string) (string, error) {
 			return path, nil
 		}
 	}
-	return "", fmt.Errorf("nenhum arquivo de settings encontrado (%s)", strings.Join(settingsCandidates, ", "))
+	return "", fmt.Errorf("%w (%s)", ErrNoSettings, strings.Join(settingsCandidates, ", "))
 }
 
 func IsSettingsFile(name string) bool {

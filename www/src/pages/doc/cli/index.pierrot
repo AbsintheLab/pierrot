@@ -1,0 +1,78 @@
+<!-- gerado por www/scripts/gen_docs.py a partir de docs/cli.md: não edite -->
+<script>
+    import "../styles.css";
+    import { DocSide } from "../../../components/docside.pierrot";
+
+    set.Title("Comandos do pierrot - Pierrot");
+    set.Description("Todos os comandos do pierrot: init, dev, build, check, test, get, download e tauri.");
+
+    // botão "copiar" de todos os blocos de código da página
+    document.addEventListener("click", (e) => {
+        const b = (e.target as HTMLElement).closest("button");
+        const code = b && b.closest("figure")?.querySelector("code");
+        if (!b || !code) return;
+        navigator.clipboard.writeText(code.textContent ?? "");
+        const antes = b.textContent;
+        b.textContent = "ok";
+        setTimeout(() => { b.textContent = antes; }, 1500);
+    });
+</script>
+
+<div class="doc">
+    <aside class="doc-side">
+        <DocSide current="cli" />
+    </aside>
+
+    <article class="doc-body">
+        <p class="doc-kicker">${i18n.doc.reference}</p>
+        <h1>Comandos do <code>pierrot</code></h1>
+        <p class="doc-note">${i18n.doc.ptOnly}</p>
+        <figure class="codeblock"><figcaption class="codeblock-bar"><span class="codeblock-label">sh</span><button class="codeblock-copy" type="button">${i18n.ui.copy}</button></figcaption><pre class="codeblock-pre"><code>pierrot --version     # pierrot version 0.0.1
+pierrot --help
+pierrot &lt;comando&gt; --help</code></pre></figure>
+        <div class="doc-table"><table><thead><tr><th>Comando</th><th>O que faz</th></tr></thead><tbody><tr><td><a href="#pierrot-init-nome"><code>init</code></a></td><td>Cria um projeto novo</td></tr><tr><td><a href="#pierrot-dev-arquivopierrot"><code>dev</code></a></td><td>Servidor de desenvolvimento com recarga</td></tr><tr><td><a href="#pierrot-build-arquivopierrot"><code>build</code></a></td><td>Gera a pasta estática</td></tr><tr><td><a href="#pierrot-check-caminho"><code>check</code></a></td><td>Aponta erros de sintaxe, sem compilar</td></tr><tr><td><a href="#pierrot-test-caminho"><code>test</code></a></td><td>Roda os <code>*_test.pierrot</code></td></tr><tr><td><a href="#pierrot-get-pacoteversão"><code>get</code></a></td><td>Instala libs npm</td></tr><tr><td><a href="#pierrot-download"><code>download</code></a></td><td>Instala o que está em <code>settings.lib</code></td></tr><tr><td><a href="#pierrot-tauri"><code>tauri</code></a></td><td>App desktop com Tauri</td></tr></tbody></table></div>
+        <p>Todos os comandos que dependem de projeto procuram o <code>settings.json</code> na pasta onde você roda o comando. Todos saem com código <code>0</code> quando dão certo e <code>1</code> quando falham (erro de compilação, teste que falhou, rede, argumento inválido).</p>
+        <h2 id="pierrot-init-nome"><code>pierrot init &lt;nome&gt;</code></h2>
+        <p>Cria a pasta <code>&lt;nome&gt;</code> com um projeto mínimo: <code>settings.json</code>, <code>.gitignore</code> (já exclui <code>build/</code>, <code>.env</code> e chaves), <code>src/main.pierrot</code> (layout), uma página <code>home</code>, uma página <code>errors</code> (404) e <code>src/assets/robots.txt</code>.</p>
+        <figure class="codeblock"><figcaption class="codeblock-bar"><span class="codeblock-label">sh</span><button class="codeblock-copy" type="button">${i18n.ui.copy}</button></figcaption><pre class="codeblock-pre"><code>pierrot init meu-site
+cd meu-site</code></pre></figure>
+        <p>O <code>init</code> nunca sobrescreve: se algum dos arquivos já existe, ele para com um erro sem gravar nada. <code>pierrot init .</code> usa a pasta atual e o nome dela como título.</p>
+        <h2 id="pierrot-dev-arquivopierrot"><code>pierrot dev [arquivo.pierrot]</code></h2>
+        <p>Servidor de desenvolvimento (porta <code>3000</code> por padrão). Recompila ao salvar, recarrega a página, troca só o CSS quando só ele mudou e mostra os erros de compilação por cima da página.</p>
+        <div class="doc-table"><table><thead><tr><th>Opção</th><th>Faz</th></tr></thead><tbody><tr><td><code>--no-open</code></td><td>Não abre o navegador.</td></tr><tr><td><code>--strict-port</code></td><td>Falha se a porta estiver ocupada, em vez de usar a próxima (até 20 portas).</td></tr></tbody></table></div>
+        <p>Com um arquivo, roda só ele como site de uma página (veja <a href="#arquivo-único">arquivo único</a>). As portas e o host vêm do <a href="/doc/linguagem#settingsjson"><code>settings.json</code></a> (<code>dev.port</code>, <code>dev.host</code>, <code>dev.open</code>).</p>
+        <h2 id="pierrot-build-arquivopierrot"><code>pierrot build [arquivo.pierrot]</code></h2>
+        <p>Gera <code>./build</code> (ou <code>prd.build</code>), só arquivos estáticos, e mostra o tamanho de cada um.</p>
+        <div class="doc-table"><table><thead><tr><th>Opção</th><th>Faz</th></tr></thead><tbody><tr><td><code>--tauri</code></td><td>Build para app desktop: sem <code>404.html</code>, sitemap, regras de hospedagem nem <code>.gz</code>/<code>.br</code>. Veja <a href="/doc/tauri">Tauri</a>.</td></tr></tbody></table></div>
+        <p>O build baixa as fontes do Google uma vez e as guarda em <code>~/pierrot/cache/fonts</code> (<code>prd.selfHostFonts</code>). Para publicar, veja <a href="/doc/deploy">Publicar o site</a>.</p>
+        <h3 id="arquivo-único">Arquivo único</h3>
+        <p><code>pierrot dev pagina.pierrot</code> e <code>pierrot build pagina.pierrot</code> tratam um <code>.pierrot</code> com qualquer nome como o site inteiro (rota <code>/</code>), sem <code>main.pierrot</code>, pastas nem <code>settings.json</code>. O <code>build</code> grava em <code>build/</code> ao lado do arquivo. Sem rotas e sem i18n.</p>
+        <h2 id="pierrot-check-caminho"><code>pierrot check [caminho...]</code></h2>
+        <p>Aponta erros de estrutura e de sintaxe do <code>&lt;script&gt;</code> com a linha e a coluna <strong>do seu arquivo</strong>, sem compilar o projeto.</p>
+        <figure class="codeblock"><figcaption class="codeblock-bar"><span class="codeblock-label">sh</span><button class="codeblock-copy" type="button">${i18n.ui.copy}</button></figcaption><pre class="codeblock-pre"><code>pierrot check                           # todos os .pierrot do projeto
+pierrot check src/pages/home            # uma pasta ou um arquivo
+pierrot check --json                    # saída em JSON
+pierrot check --stdin --json a.pierrot  # lê o conteúdo da entrada padrão</code></pre></figure>
+        <p>Sai com <code>1</code> quando há erros (com <code>--stdin</code> sempre sai com <code>0</code>: o erro vai no JSON). É o comando que a extensão do VS Code usa para sublinhar erros enquanto você digita.</p>
+        <h2 id="pierrot-test-caminho"><code>pierrot test [caminho...]</code></h2>
+        <p>Roda os arquivos <code>*_test.pierrot</code> num Chromium sem janela. Precisa de Chrome, Chromium, Edge ou Brave instalado.</p>
+        <div class="doc-table"><table><thead><tr><th>Opção</th><th>Faz</th></tr></thead><tbody><tr><td><code>--browser caminho</code></td><td>Navegador a usar (também: <code>PIERROT_BROWSER</code>).</td></tr><tr><td><code>--headed</code></td><td>Abre a janela do navegador.</td></tr><tr><td><code>-t, --filter regex</code></td><td>Roda só os testes cujo nome casa.</td></tr><tr><td><code>--wait ms</code></td><td>Quanto as ações e <code>expect()</code> esperam (padrão 5000).</td></tr><tr><td><code>--timeout ms</code></td><td>Máximo por teste (padrão 60000).</td></tr><tr><td><code>--seed n</code></td><td>Semente dos valores de <code>Gen()</code>.</td></tr><tr><td><code>-u, --update-snapshots</code></td><td>Regrava os baselines de <code>toMatchScreenshot</code>.</td></tr><tr><td><code>--keep-screenshots</code></td><td>Guarda a captura e o diff das falhas.</td></tr></tbody></table></div>
+        <p>Tudo sobre como escrever testes está em <a href="/doc/testes">Testes</a>.</p>
+        <h2 id="pierrot-get-pacoteversão"><code>pierrot get [pacote[&#64;versão]...]</code></h2>
+        <p>Instala libs npm <strong>com as dependências</strong> em <code>~/pierrot/pkg/mod</code> (nada de <code>node_modules</code> no projeto) e anota versão e hash em <code>settings.lib</code>.</p>
+        <figure class="codeblock"><figcaption class="codeblock-bar"><span class="codeblock-label">sh</span><button class="codeblock-copy" type="button">${i18n.ui.copy}</button></figcaption><pre class="codeblock-pre"><code>pierrot get chart.js
+pierrot get chart.js&#64;4
+pierrot get                # sem argumentos: reresolve e instala o que está em settings.lib</code></pre></figure>
+        <p>Depois, <code>import { Chart } from &quot;chart.js&quot;;</code> no <code>&lt;script&gt;</code>. Importar uma lib que não está em <code>settings.lib</code> dá erro de build.</p>
+        <h2 id="pierrot-download"><code>pierrot download</code></h2>
+        <p>Instala <strong>exatamente</strong> o que <code>settings.lib</code> anota, nas versões e com os hashes de lá, sem resolver nada de novo e sem mexer no <code>settings.json</code>. Libs que já estão no cache não usam a rede. Rode depois de clonar o projeto ou trocar de máquina (<code>get</code> adiciona e atualiza; <code>download</code> reproduz).</p>
+        <h2 id="pierrot-tauri"><code>pierrot tauri</code></h2>
+        <p>App desktop com Tauri. Precisa de Rust, <code>cargo install tauri-cli --version &#x27;^2&#x27;</code> e, no Linux, <code>libwebkit2gtk-4.1-dev</code>.</p>
+        <div class="doc-table"><table><thead><tr><th>Subcomando</th><th>Faz</th></tr></thead><tbody><tr><td><code>tauri init</code></td><td>Cria <code>src-tauri/src/main.rs</code> (em pasta vazia, cria o projeto Pierrot também). Não sobrescreve.</td></tr><tr><td><code>tauri dev</code></td><td>Serve o site e abre a janela com hot reload.</td></tr><tr><td><code>tauri build</code></td><td>Gera o instalador (<code>build --tauri</code> + <code>cargo tauri build</code>).</td></tr><tr><td><code>tauri types</code></td><td>Escreve em JSON as declarações TypeScript dos comandos Rust (usado pela extensão).</td></tr></tbody></table></div>
+        <p><code>-v, --verbose</code> mostra a saída completa do <code>cargo tauri</code>. Veja <a href="/doc/tauri">Tauri</a>.</p>
+        <h2 id="variáveis-de-ambiente">Variáveis de ambiente</h2>
+        <div class="doc-table"><table><thead><tr><th>Variável</th><th>Faz</th></tr></thead><tbody><tr><td><code>PIERROT_HOME</code></td><td>Raiz do cache e das libs (padrão <code>~/pierrot</code>).</td></tr><tr><td><code>PIERROT_BROWSER</code></td><td>Navegador do <code>pierrot test</code>.</td></tr><tr><td><code>CI</code></td><td>Faz o <code>toMatchScreenshot</code> falhar quando não há baseline.</td></tr></tbody></table></div>
+        <h2 id="autocompletar-do-shell">Autocompletar do shell</h2>
+        <p><code>pierrot completion bash|zsh|fish|powershell</code> gera o script de autocompletar (veja <code>pierrot completion --help</code>).</p>
+    </article>
+</div>

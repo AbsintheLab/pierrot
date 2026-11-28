@@ -13,6 +13,7 @@ import (
 var (
 	reFileImport  = regexp.MustCompile(`^\s*import\s+["']([^"']+)["']\s*;?\s*$`)
 	reCompImport  = regexp.MustCompile(`^\s*import\s*\{([^}]*)\}\s*from\s*["']([^"']+\.pierrot)["']\s*;?\s*$`)
+	reRustImport  = regexp.MustCompile(`^\s*import\s*\{([^}]*)\}\s*from\s*["']@tauri/([^"']+\.rs)["']\s*;?\s*$`)
 	reSetCall     = regexp.MustCompile(`^\s*set\.(\w+)\((.*)\)\s*;?\s*$`)
 	rePropDecl    = regexp.MustCompile(`^\s*let\s+([A-Za-z_$][\w$]*)\s*(?::\s*([^=;]+?))?\s*;?\s*$`)
 	reRelSpecifer = regexp.MustCompile(`(\bfrom\s*|\bimport\s*\(?\s*|\bimport\s+)(["'])(\.{1,2}/[^"']*)(["'])`)
@@ -191,6 +192,28 @@ func parseScript(code *entities.CodeInput, script string, firstLine int) []entit
 				code.Scripts = append(code.Scripts, absPath(dir, m[1]))
 				continue
 			}
+		}
+		if m := reRustImport.FindStringSubmatch(line); m != nil {
+			for _, part := range strings.Split(m[1], ",") {
+				part = strings.TrimSpace(part)
+				if part == "" {
+					continue
+				}
+				name, local := part, part
+				if k := strings.Index(part, " as "); k >= 0 {
+					name, local = strings.TrimSpace(part[:k]), strings.TrimSpace(part[k+4:])
+				}
+				if !reIdentOnly.MatchString(name) || !reIdentOnly.MatchString(local) {
+					diags = append(diags, entities.Diag{Pos: pos, Msg: "import de @tauri: nome inválido: " + part})
+					continue
+				}
+				code.RustImports = append(code.RustImports, entities.RustImport{Name: name, Local: local, Spec: m[2], Pos: pos})
+			}
+			continue
+		}
+		if t := strings.TrimSpace(line); strings.HasPrefix(t, "import") && (strings.Contains(t, `"@tauri/`) || strings.Contains(t, `'@tauri/`)) {
+			diags = append(diags, entities.Diag{Pos: pos, Msg: `use: import { funcao } from "@tauri/arquivo.rs";`})
+			continue
 		}
 		if m := reCompImport.FindStringSubmatch(line); m != nil {
 			for _, name := range strings.Split(m[1], ",") {

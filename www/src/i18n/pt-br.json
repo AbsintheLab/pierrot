@@ -11,8 +11,16 @@
         "language": "Idioma"
     },
     "home": {
-        "text": "A página inicial vem depois. Por enquanto, a",
-        "link": "documentação"
+        "badge": "v0.0.1 · primeira versão estável",
+        "tagline": "Framework web em Go. Escreva HTML, CSS e TypeScript em um arquivo .pierrot e receba uma pasta estática mínima.",
+        "start": "Começar",
+        "github": "GitHub",
+        "f1t": "Estático de verdade",
+        "f1d": "Sem runtime pesado e sem node_modules no projeto. O build é uma pasta de arquivos para qualquer hospedagem.",
+        "f2t": "Seguro por padrão",
+        "f2d": "Uma CSP sob medida por página, texto sempre escapado e atributos inseguros barrados no build.",
+        "f3t": "Tudo no CLI",
+        "f3d": "Servidor com recarga, testes no navegador, rotas por pasta, i18n e app desktop com Tauri."
     },
     "doc": {
         "guide": "Guia",
@@ -38,7 +46,7 @@
             "title": "Instalar",
             "a": "O Pierrot é escrito em Go. Com o",
             "b": "instalado, compile o CLI e coloque-o no seu",
-            "check": "Confira se o comando está no PATH. Ele lista os comandos disponíveis:"
+            "check": "Confira se o comando está no PATH. Ele mostra a versão instalada (0.0.1):"
         },
         "create": {
             "title": "Criar o projeto",
@@ -89,7 +97,21 @@
             "i18n": "Internacionalização",
             "i18nText": "um site com vários idiomas, sem JS para traduzir",
             "tests": "Testes",
-            "testsText": "pierrot test abre a página num navegador sem janela"
+            "testsText": "pierrot test abre a página num navegador sem janela",
+            "cli": "Comandos",
+            "cliText": "init, dev, build, check, test, get, download e tauri, com todas as opções",
+            "deploy": "Publicar o site",
+            "deployText": "rotas dinâmicas, nginx, GitHub Pages, Netlify e Cloudflare Pages"
+        },
+        "reference": "Referência",
+        "ptOnly": "As páginas de referência são geradas dos arquivos docs/ do repositório.",
+        "nav": {
+            "cli": "Comandos",
+            "language": "Linguagem",
+            "tests": "Testes",
+            "i18n": "i18n",
+            "tauri": "Tauri",
+            "deploy": "Publicar"
         }
     }
 }

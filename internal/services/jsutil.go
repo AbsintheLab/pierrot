@@ -408,9 +408,10 @@ var apiNames = map[string][2]string{
 	"get.Status":      {"gStatus", "$gs"},
 	"client.Redirect": {"cRedirect", "$cr"},
 	"time.Sleep":      {"tSleep", "$ts"},
+	"tauri.Invoke":    {"tInvoke", "$ti"},
 }
 
-var reAPICall = regexp.MustCompile(`\b(get\.(?:Path|Param|Status)|client\.Redirect|time\.Sleep)\(`)
+var reAPICall = regexp.MustCompile(`\b(get\.(?:Path|Param|Status)|client\.Redirect|time\.Sleep|tauri\.Invoke)\(`)
 
 func rewriteAPIs(code string, used map[string]bool) string {
 	return rewriteAPIsLang(code, used, false)
@@ -438,12 +439,13 @@ func rewriteAPIsLang(code string, used map[string]bool, i18n bool) string {
 	return out.String()
 }
 
-var reAPIMember = regexp.MustCompile(`\b(get|client|time)\.(\w+)`)
+var reAPIMember = regexp.MustCompile(`\b(get|client|time|tauri)\.(\w+)`)
 
 var apiMembers = map[string]map[string]bool{
 	"get":    {"Path": true, "Param": true, "Status": true, "Dotenv": true},
 	"client": {"Redirect": true},
 	"time":   {"Sleep": true},
+	"tauri":  {"Invoke": true},
 }
 
 func unknownAPI(code string) []string {

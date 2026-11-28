@@ -227,6 +227,11 @@ const restoreURLJS = `var m=/[?&]_p=([^&]*)/.exec(location.search);if(m){try{var
 func (b *builder) rootRedirect() {
 	i := b.p.I18n
 	script := pickLangJS(i) + `location.replace("/"+D+"/")`
+	if b.p.Settings.GetPrd().GetTauri() {
+		// o Tauri entrega este index.html para qualquer caminho desconhecido:
+		// aqui mora o roteador (idioma + rotas dinâmicas), no lugar do 404.html
+		script = fallbackScript(b.p.Pages, i, true)
+	}
 	policy := "default-src 'none';base-uri 'none';script-src " + sha256Source(script) + ";img-src data:"
 	var h strings.Builder
 	h.WriteString("<!doctype html><meta charset=UTF-8><meta name=viewport content=\"width=device-width,initial-scale=1\">")

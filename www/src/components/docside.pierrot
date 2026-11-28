@@ -1,0 +1,15 @@
+<script>
+    let current: string;
+</script>
+
+<nav aria-label="${i18n.doc.guide}">
+    <p class="doc-side-group">${i18n.doc.guide}</p>
+    <a class="${current == 'quickstart' ? 'doc-side-current' : ''}" href="/doc">${i18n.doc.quickstart}</a>
+    <p class="doc-side-group">${i18n.doc.reference}</p>
+    <a class="${current == 'cli' ? 'doc-side-current' : ''}" href="/doc/cli">${i18n.doc.nav.cli}</a>
+    <a class="${current == 'linguagem' ? 'doc-side-current' : ''}" href="/doc/linguagem">${i18n.doc.nav.language}</a>
+    <a class="${current == 'testes' ? 'doc-side-current' : ''}" href="/doc/testes">${i18n.doc.nav.tests}</a>
+    <a class="${current == 'idiomas' ? 'doc-side-current' : ''}" href="/doc/i18n">${i18n.doc.nav.i18n}</a>
+    <a class="${current == 'tauri' ? 'doc-side-current' : ''}" href="/doc/tauri">${i18n.doc.nav.tauri}</a>
+    <a class="${current == 'deploy' ? 'doc-side-current' : ''}" href="/doc/deploy">${i18n.doc.nav.deploy}</a>
+</nav>

@@ -17,7 +17,20 @@ type CheckService struct{}
 func NewCheckService() *CheckService { return &CheckService{} }
 
 func (s *CheckService) Source(path string, src []byte) []entities.Diag {
-	return services.CheckSource(path, string(src))
+	diags := services.CheckSource(path, string(src))
+	// dentro de um projeto, também a análise completa (tipos, imports de @tauri)
+	if more, ok := services.CheckInProject(path, src); ok {
+		seen := map[string]bool{}
+		for _, d := range diags {
+			seen[d.Error()] = true
+		}
+		for _, d := range more {
+			if !seen[d.Error()] {
+				diags = append(diags, d)
+			}
+		}
+	}
+	return diags
 }
 
 func (s *CheckService) Files(paths []string, skipDirs []string) ([]entities.Diag, error) {

@@ -5,6 +5,21 @@ type Settings struct {
 	Dev Dev `json:"dev" yaml:"dev" xml:"dev"`
 	Prd Prd `json:"prd" yaml:"prd" xml:"prd"`
 	Lib Lib `json:"lib" yaml:"lib" xml:"lib"`
+	// Tauri configura o app desktop (pierrot tauri): o tauri.conf.json e o
+	// Cargo.toml são gerados a partir daqui, no cache, e não vivem no projeto.
+	Tauri Tauri `json:"tauri" yaml:"tauri" xml:"tauri"`
+}
+
+type Tauri struct {
+	Name       string `json:"name" yaml:"name" xml:"name"`
+	Identifier string `json:"identifier" yaml:"identifier" xml:"identifier"`
+	Version    string `json:"version" yaml:"version" xml:"version"`
+	Width      int    `json:"width" yaml:"width" xml:"width"`
+	Height     int    `json:"height" yaml:"height" xml:"height"`
+	// Icon é um PNG quadrado com transparência (RGBA); sem ele vai um provisório.
+	Icon string `json:"icon" yaml:"icon" xml:"icon"`
+	// Dependencies são crates extras para o seu main.rs: {"rusqlite": "0.31"}.
+	Dependencies map[string]string `json:"dependencies,omitempty" yaml:"dependencies,omitempty" xml:"dependencies,omitempty"`
 }
 
 type App struct {
@@ -26,6 +41,9 @@ type Dev struct {
 	Port       string `json:"port" yaml:"port" xml:"port"`
 	StrictPort bool   `json:"strictPort" yaml:"strictPort" xml:"strictPort"`
 	Dotenv     string `json:"dotenv" yaml:"dotenv" xml:"dotenv"`
+	// File liga o modo de arquivo único (pierrot dev|build <arquivo.pierrot>): o
+	// arquivo vira a página "/" sem layout nem pastas. Só vem da linha de comando.
+	File string `json:"-" yaml:"-" xml:"-"`
 	// Proxy manda um prefixo do dev server para outro serviço, sem CORS e sem
 	// liberar a origem na CSP: {"/api/identity": "http://localhost:8080"} faz
 	// /api/identity/v1/x chegar em http://localhost:8080/v1/x (o prefixo sai).
@@ -46,6 +64,11 @@ type Prd struct {
 	// código faz requisição.
 	ConnectSrc []string `json:"connectSrc,omitempty" yaml:"connectSrc,omitempty" xml:"connectSrc,omitempty"`
 	Domain     string   `json:"domain" yaml:"domain" xml:"domain"`
+	// Tauri liga o build para app desktop (pierrot build --tauri): sem 404.html,
+	// regras de hospedagem, sitemap nem .gz/.br. Só vem da flag, não do arquivo.
+	Tauri bool `json:"-" yaml:"-" xml:"-"`
+	// Dev liga as conferências em execução (pierrot dev); só vem do dev server.
+	Dev bool `json:"-" yaml:"-" xml:"-"`
 }
 
 type Lib []string
@@ -54,6 +77,7 @@ func (e *Settings) GetDev() *Dev                  { return &e.Dev }
 func (e *Settings) SetDev(value Dev)              { e.Dev = value }
 func (e *Settings) GetPrd() *Prd                  { return &e.Prd }
 func (e *Settings) SetPrd(value Prd)              { e.Prd = value }
+func (e *Settings) GetTauri() *Tauri              { return &e.Tauri }
 func (e *Settings) GetLib() *Lib                  { return &e.Lib }
 func (e *Settings) SetLib(value Lib)              { e.Lib = value }
 func (e *App) GetName() string                    { return e.Name }
@@ -94,6 +118,7 @@ func (e *Prd) GetFontSubset() string              { return e.FontSubset }
 func (e *Prd) SetFontSubset(value string)         { e.FontSubset = value }
 func (e *Prd) GetCSP() string                     { return e.CSP }
 func (e *Prd) SetCSP(value string)                { e.CSP = value }
+func (e *Prd) GetTauri() bool                     { return e.Tauri }
 func (e *Prd) GetDomain() string                  { return e.Domain }
 func (e *Prd) SetDomain(value string)             { e.Domain = value }
 func (e *Prd) SetMangleNames(value bool)          { e.MangleNames = &value }

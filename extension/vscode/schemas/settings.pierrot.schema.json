@@ -54,6 +54,19 @@
                 "pattern": "^(@[A-Za-z0-9~][A-Za-z0-9._~-]*/)?[A-Za-z0-9~][A-Za-z0-9._~-]*@\\d+\\.\\d+\\.\\d+[^\\[\\]\\s]*\\[sha512-[^\\[\\]\\s]+\\]( indirect)?$",
                 "examples": ["chart.js@4.6.1[sha512-hJyn...]"]
             }
+        },
+        "tauri": {
+            "type": "object",
+            "description": "App desktop com Tauri (pierrot tauri). O tauri.conf.json e o Cargo.toml são gerados daqui, no cache, e não ficam no projeto.",
+            "properties": {
+                "name": { "type": "string", "description": "Nome do app e título da janela. Padrão: app.name ou o nome da pasta." },
+                "identifier": { "type": "string", "description": "Identificador do bundle, ex.: com.empresa.app. Padrão: com.pierrot.<nome>." },
+                "version": { "type": "string", "description": "Versão do app. Padrão: app.version ou 0.1.0." },
+                "width": { "type": "integer", "description": "Largura inicial da janela.", "default": 1000 },
+                "height": { "type": "integer", "description": "Altura inicial da janela.", "default": 700 },
+                "icon": { "type": "string", "description": "PNG quadrado com transparência (RGBA). Sem ele, vai um ícone provisório." },
+                "dependencies": { "type": "object", "description": "Crates extras para o src-tauri/src/main.rs, ex.: {\"rusqlite\": \"0.31\", \"serde\": \"1 +derive\", \"reqwest\": \"0.12 +json\"}. Depois da versão, +recurso liga features do crate.", "additionalProperties": { "type": "string" } }
+            }
         }
     }
 }

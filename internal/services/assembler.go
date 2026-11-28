@@ -23,6 +23,7 @@ import (
 var runtimeJS string
 
 type builder struct {
+	rust   map[string]*entities.RustCmd // funções Rust importadas (nome local → comando)
 	libSet *libSet
 	p      *entities.Project
 	minify bool
@@ -41,7 +42,7 @@ type builder struct {
 type routePolicy struct{ route, policy string }
 
 func Build(p *entities.Project) (*entities.BuildResult, []entities.Diag) {
-	b := &builder{p: p, minify: p.Settings.GetPrd().GetMinify(), emitted: map[string]bool{}, warned: map[string]bool{}}
+	b := &builder{p: p, rust: rustLocals(p), minify: p.Settings.GetPrd().GetMinify(), emitted: map[string]bool{}, warned: map[string]bool{}}
 	layout := p.Files[p.Entry]
 	if layout == nil {
 		return &b.res, nil
@@ -59,13 +60,21 @@ func Build(p *entities.Project) (*entities.BuildResult, []entities.Diag) {
 			}
 		}
 	}
+	tauri := p.Settings.GetPrd().GetTauri()
 	for _, pg := range p.Pages {
+		// No Tauri não há servidor: o 404.html nunca é pedido (o Tauri cai no index.html).
+		if tauri && pg.Route == "404" {
+			continue
+		}
 		b.page(layout, pg)
 	}
 	if p.I18n != nil {
 		b.rootRedirect()
 	}
 	b.statics(layout)
+	if tauri {
+		return &b.res, b.diags
+	}
 	b.sitemap(layout)
 	if b.cspInHeaders() {
 		b.writeHeaders()
@@ -75,6 +84,9 @@ func Build(p *entities.Project) (*entities.BuildResult, []entities.Diag) {
 }
 
 func (b *builder) cspInHeaders() bool {
+	if b.p.Settings.GetPrd().GetTauri() {
+		return false // não há servidor para mandar cabeçalhos
+	}
 	switch mode := strings.ToLower(b.p.Settings.GetPrd().GetCSP()); mode {
 	case "headers":
 		return true
@@ -155,14 +167,19 @@ func dynamicRoutes(pages []entities.Page) []string {
 // hospedagem estática, inclusive sem reescrita (GitHub Pages): o 404.html
 // reconhece /post/42 e manda para post/[id]/ levando o caminho original em
 // ?_p=, que o runtime devolve à barra de endereço antes de ler os parâmetros.
-func fallbackScript(pages []entities.Page, i18n *entities.I18n) string {
+//
+// desk (Tauri) não tem 404.html por idioma para encaminhar: sem toLang, para o
+// caminho desconhecido não ficar num laço de redirecionamentos.
+func fallbackScript(pages []entities.Page, i18n *entities.I18n, desk bool) string {
 	routes := dynamicRoutes(pages)
 	guard, end, toLang := "", "", ""
 	if i18n != nil {
 		guard, end = langGuardJS(i18n), "}"
 		// sem rota dinâmica casando, o 404 de um idioma que não é o padrão
 		// fica em /<idioma>/404.html
-		toLang = `if(!f&&q.split("/")[1]!=` + jsString(i18n.Default) + `){location.replace("/"+q.split("/")[1]+"/404.html?_p="+encodeURIComponent(q+location.search+location.hash))}`
+		if !desk {
+			toLang = `if(!f&&q.split("/")[1]!=` + jsString(i18n.Default) + `){location.replace("/"+q.split("/")[1]+"/404.html?_p="+encodeURIComponent(q+location.search+location.hash))}`
+		}
 	}
 	if len(routes) == 0 {
 		if guard == "" {
@@ -236,6 +253,7 @@ type scriptBlock struct {
 }
 
 type pageCtx struct {
+	ipc    bool // a página chama funções Rust (precisa do IPC do Tauri na CSP)
 	lang   string
 	b      *builder
 	layout *entities.CodeInput
@@ -353,9 +371,10 @@ func (b *builder) page(layout *entities.CodeInput, pg entities.Page) {
 		}
 	}
 
-	connect, imgJS := false, false
+	connect, imgJS, tauri := false, false, false
 	if js != "" {
 		connect, imgJS = jsCaps(code)
+		tauri = reTauriJS.MatchString(code) || pc.ipc
 	}
 	var linkTags strings.Builder
 	for _, l := range links {
@@ -364,8 +383,11 @@ func (b *builder) page(layout *entities.CodeInput, pg entities.Page) {
 	cssTag = linkTags.String() + cssTag
 
 	body := em.html.String()
-	if pg.Route == "404" {
-		fb := fallbackScript(b.p.Pages, b.p.I18n)
+	// No Tauri o 404 não existe: quem recebe URLs desconhecidas é o index.html
+	// (fallback do Tauri), então o roteador das rotas dinâmicas mora nele.
+	deskHome := b.p.Settings.GetPrd().GetTauri() && pg.Route == "/"
+	if pg.Route == "404" || deskHome {
+		fb := fallbackScript(b.p.Pages, b.p.I18n, deskHome)
 		if i := b.p.I18n; i != nil && pg.Lang != i.Default {
 			fb = restoreURLJS
 		}
@@ -374,7 +396,7 @@ func (b *builder) page(layout *entities.CodeInput, pg entities.Page) {
 			scriptSrc = append(scriptSrc, sha256Source(fb))
 		}
 	}
-	doc := b.document(pc, tree, css, connect, imgJS, cssTag, body, jsTag, scriptSrc, styleSrc, fx, pg.Route)
+	doc := b.document(pc, tree, css, connect, imgJS, tauri, cssTag, body, jsTag, scriptSrc, styleSrc, fx, pg.Route)
 	dir, name := routeFile(pg.Route)
 	if i := b.p.I18n; i != nil && pg.Route == "404" && pg.Lang != i.Default {
 		dir = pg.Lang
@@ -772,6 +794,12 @@ var reEmptyIIFE = regexp.MustCompile(`^\s*\(\(\)\s*=>\s*\{\s*\}\)\(\);?\s*$`)
 func (b *builder) bundleJS(pg entities.Page, slug string, pc *pageCtx, em *emitter, code, bindings string) string {
 	used := map[string]bool{}
 	i18nOn := b.p.I18n != nil
+	if len(b.rust) > 0 {
+		dev := b.p.Settings.GetPrd().Dev
+		code = rewriteRustCalls(code, b.rust, used, dev)
+		bindings = rewriteRustCalls(bindings, b.rust, used, dev)
+		pc.ipc = used["tInvoke as $ti"] || used["tGuard as $tg"]
+	}
 	code = rewriteAPIsLang(code, used, i18nOn)
 	bindings = rewriteAPIsLang(bindings, used, i18nOn)
 
@@ -781,7 +809,7 @@ func (b *builder) bundleJS(pg entities.Page, slug string, pc *pageCtx, em *emitt
 	}
 
 	lean := em.leanJS()
-	useLean := lean != "" && !used["tSleep as $ts"] && !asyncTop
+	useLean := lean != "" && !used["tSleep as $ts"] && !used["tInvoke as $ti"] && !used["tGuard as $tg"] && !asyncTop
 	if useLean {
 		bindings = rewriteAPIsLang(lean, used, i18nOn)
 		if used["sleep as $sl"] {
@@ -965,7 +993,7 @@ func attrVal(v string) string {
 	return `"` + html.EscapeString(v) + `"`
 }
 
-func (b *builder) document(pc *pageCtx, tree []*entities.Node, css string, connect, imgJS bool, cssTag, body, jsTag string, scriptSrc, styleSrc []string, fx domEffects, route string) string {
+func (b *builder) document(pc *pageCtx, tree []*entities.Node, css string, connect, imgJS, tauri bool, cssTag, body, jsTag string, scriptSrc, styleSrc []string, fx domEffects, route string) string {
 	var h strings.Builder
 	charset := "UTF-8"
 	if v, ok := metaString(pc.meta, "Charset"); ok {
@@ -977,7 +1005,7 @@ func (b *builder) document(pc *pageCtx, tree []*entities.Node, css string, conne
 			icon = b.assetURL(pc.layout, v)
 		}
 	}
-	policy := buildCSP(cspInput{tree: tree, css: css, connect: connect, connectSrc: b.p.Settings.GetPrd().ConnectSrc, imgJS: imgJS, icon: icon != "", noIcon: icon == "", cssLinks: pc.links, scriptSrc: scriptSrc, styleSrc: styleSrc})
+	policy := buildCSP(cspInput{tree: tree, css: css, connect: connect, tauri: tauri, connectSrc: b.p.Settings.GetPrd().ConnectSrc, imgJS: imgJS, icon: icon != "", noIcon: icon == "", cssLinks: pc.links, scriptSrc: scriptSrc, styleSrc: styleSrc})
 
 	h.WriteString("<!doctype html>")
 	if len(fx.html) > 0 {

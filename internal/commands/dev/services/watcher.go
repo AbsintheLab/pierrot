@@ -111,6 +111,9 @@ func watch(ctx context.Context, d *devServer) error {
 }
 
 func reloadSettings(d *devServer) {
+	if d.settings.Load().GetDev().File != "" {
+		return // arquivo único: não há settings.json para recarregar
+	}
 	next, err := utils.LoadSettingsFrom(d.root)
 	if err != nil {
 		d.logf("aviso: settings inválido, mantendo o anterior: %v", err)

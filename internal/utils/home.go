@@ -80,3 +80,13 @@ func ScreenshotFailuresDir(root string) (string, error) {
 	}
 	return filepath.Join(h, "cache", "screenshot-failures", ProjectKey(root)), nil
 }
+
+// TauriDir é onde o pierrot gera o tauri.conf.json, o Cargo.toml e o target/ do
+// Rust de um projeto: no cache, fora do projeto.
+func TauriDir(root string) (string, error) {
+	h, err := PierrotHome()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(h, "cache", "tauri", ProjectKey(root)), nil
+}

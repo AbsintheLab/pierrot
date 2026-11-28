@@ -26,6 +26,9 @@ const CLIENT = {
 const TIME = {
   Sleep: ["Sleep(${1:1})", "Espera `n` unidades. Escolha a unidade encadeando `.sec()`, `.msec()` etc."]
 };
+const TAURI = {
+  Invoke: ['Invoke("${1:comando}", { $2 })', 'Chama um `#[tauri::command]` pelo nome (nada é conferido aqui). Prefira importar a função: `import { f } from "@tauri/arquivo.rs"`.']
+};
 const TIME_UNITS = {
   msec: "milissegundos",
   sec: "segundos",
@@ -125,7 +128,8 @@ const GLOBALS = {
   set: "Metadados da página, resolvidos em tempo de compilação.",
   get: "Informações da requisição (`Path`, `Status`, `Dotenv`).",
   client: "Navegação no navegador (`Redirect`).",
-  time: "Espera assíncrona (`Sleep`)."
+  time: "Espera assíncrona (`Sleep`).",
+  tauri: "App desktop com Tauri (`Invoke`). As funções Rust vêm de `import { f } from \"@tauri/arquivo.rs\"`."
 };
 const DIRECTIVES = [
   ["@for", "@for ${1:item} in ${2:items}\n	$0\n@end", "Repete o bloco: `@for x in lista`, `@for i in 0...10` (inclusive) ou `@for 0...10` ou `@for n...10`. Sem lista, `@for` precisa de `@break`."],
@@ -419,7 +423,7 @@ function completeScript(doc, pos, linePrefix, text) {
       item.range = new vscode.Range(from, pos);
       item.documentation = md("Instalada com `pierrot get`; fica em `~/pierrot/pkg/mod`.");
       return item;
-    }).concat(pathItems(doc, imp[2], new vscode.Range(from, pos)));
+    }).concat(pathItems(doc, imp[2], new vscode.Range(from, pos)), rustPathItems(doc, new vscode.Range(from, pos)));
   }
   if (imp) {
     const partial = imp[2];
@@ -444,6 +448,8 @@ function completeScript(doc, pos, linePrefix, text) {
   const braces = /\bimport\s*\{[^}]*$/.exec(linePrefix);
   if (braces) {
     const after = doc.lineAt(pos).text.slice(pos.character);
+    const rs = /\}\s*from\s*["']@tauri\/([^"']+\.rs)["']/.exec(after);
+    if (rs) return rustExportItems(doc, rs[1]);
     const comp2 = /\}\s*from\s*["']([^"']+)\.pierrot["']/.exec(after);
     if (comp2) {
       const base = path.basename(comp2[1]);
@@ -469,9 +475,9 @@ function completeScript(doc, pos, linePrefix, text) {
       return item;
     });
   }
-  const member = /\b(set|get|client|time)\.\w*$/.exec(linePrefix);
+  const member = /\b(set|get|client|time|tauri)\.\w*$/.exec(linePrefix);
   if (member) {
-    const table = { set: SET, get: isTestDoc(doc) ? TEST_GET : GET, client: CLIENT, time: TIME }[member[1]];
+    const table = { set: SET, get: isTestDoc(doc) ? TEST_GET : GET, client: CLIENT, time: TIME, tauri: TAURI }[member[1]];
     return members(table, K.Method);
   }
   if (/\.\w*$/.test(linePrefix)) return [];
@@ -682,6 +688,7 @@ type Ref<T> = T;
 declare const set: { Title(v: string): void; Description(v: string): void; Charset(v: string): void; Icon(path: string): void; Robots(path: string): void; Llms(path: string): void; Sitemap(path: string): void; I18N(dir: string): void; Default(c: unknown): void; Fallback(c: unknown): void };
 declare const get: { Path(n: number): string; Param(name: string): string; Status(): string; Dotenv(name: string): string };
 declare const client: { Redirect(url: string): { newTab(): void } };
+declare const tauri: { Invoke<T = any>(command: string, args?: Record<string, unknown>): Promise<T> };
 declare const time: { Sleep(n: number): { msec(): Promise<void>; sec(): Promise<void>; min(): Promise<void>; hr(): Promise<void>; day(): Promise<void>; week(): Promise<void>; month(): Promise<void>; year(): Promise<void> } };
 `;
 function blank(s) {
@@ -690,7 +697,9 @@ function blank(s) {
 function tsView(text) {
   const b = scriptBounds(text);
   if (!b) return blank(text) + TS_DECLS;
-  return blank(text.slice(0, b.start)) + text.slice(b.start, b.end) + blank(text.slice(b.end)) + TS_DECLS;
+  // import { f } from "@tauri/x.rs" -> as declarações geradas em ./rust/x.ts (ao lado do arquivo virtual)
+  const script = text.slice(b.start, b.end).replace(/(["'])@tauri\/([^"']+?)\.rs\1/g, (_m, q, p) => q + "./rust/" + p + q);
+  return blank(text.slice(0, b.start)) + script + blank(text.slice(b.end)) + TS_DECLS;
 }
 function blankBraces(s) {
   let out = "";
@@ -725,15 +734,192 @@ function htmlView(text) {
   if (!b) return hide(text);
   return hide(text.slice(0, b.start)) + blank(text.slice(b.start, b.end)) + hide(text.slice(b.end));
 }
+// ---- Rust (Tauri): `pierrot tauri types` gera as declarações dos comandos e tipos ----
+function projectRoot(dir) {
+  for (let i = 0; i < 8; i++) {
+    for (const n of ["settings.json", "settings.yaml", "settings.yml", "settings.xml"]) {
+      if (fs.existsSync(path.join(dir, n))) return dir;
+    }
+    const up = path.dirname(dir);
+    if (up === dir) break;
+    dir = up;
+  }
+  return null;
+}
+function listRs(src) {
+  const out = [];
+  const walk = (d, rel) => {
+    let entries;
+    try {
+      entries = fs.readdirSync(d, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const e of entries) {
+      if (e.isDirectory()) walk(path.join(d, e.name), rel + e.name + "/");
+      else if (e.name.endsWith(".rs")) out.push(rel + e.name);
+    }
+  };
+  walk(src, "");
+  return out;
+}
+function rustSignature(src) {
+  return listRs(src).map((rel) => {
+    try {
+      return rel + ":" + fs.statSync(path.join(src, rel)).mtimeMs;
+    } catch {
+      return rel;
+    }
+  }).join(";");
+}
+function rootKey(root) {
+  return require("crypto").createHash("sha1").update(root).digest("hex").slice(0, 12);
+}
+const rustState = /* @__PURE__ */ new Map();
+function runTypes(root) {
+  return new Promise((resolve) => {
+    let out = "";
+    let done = false;
+    const finish = (v) => {
+      if (!done) {
+        done = true;
+        resolve(v);
+      }
+    };
+    let child;
+    try {
+      child = spawn(pierrotBin(), ["tauri", "types"], { cwd: root });
+    } catch {
+      return finish(null);
+    }
+    const timer = setTimeout(() => {
+      child.kill();
+      finish(null);
+    }, 15000);
+    child.stdout.on("data", (d) => out += d);
+    child.on("error", () => {
+      clearTimeout(timer);
+      finish(null);
+    });
+    child.on("close", () => {
+      clearTimeout(timer);
+      try {
+        finish(JSON.parse(out));
+      } catch {
+        finish(null);
+      }
+    });
+  });
+}
+const virtualFiles = /* @__PURE__ */ new Map();
+async function putVirtual(file, content) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  let vd = virtualFiles.get(file);
+  if (!vd || vd.isClosed) {
+    fs.writeFileSync(file, content);
+    vd = await vscode.workspace.openTextDocument(vscode.Uri.file(file));
+    virtualFiles.set(file, vd);
+  }
+  if (vd.getText() !== content) {
+    const edit = new vscode.WorkspaceEdit();
+    edit.replace(vd.uri, new vscode.Range(vd.positionAt(0), vd.positionAt(vd.getText().length)), content);
+    await vscode.workspace.applyEdit(edit);
+    await vd.save();
+  }
+}
+// Garante que as declarações dos .rs do projeto estão em TS_DIR/<projeto>/rust (refeitas quando um .rs muda).
+async function ensureRust(doc) {
+  try {
+    const root = projectRoot(path.dirname(doc.uri.fsPath));
+    if (!root) return null;
+    const src = path.join(root, "src-tauri", "src");
+    if (!fs.existsSync(src)) {
+      rustState.delete(root);
+      return null;
+    }
+    const sig = rustSignature(src);
+    let st = rustState.get(root);
+    if (!st || st.sig !== sig) {
+      st = { sig, data: null };
+      st.ready = (async () => {
+        const data = await runTypes(root);
+        if (data && data.files) {
+          st.data = data;
+          const dir = path.join(TS_DIR, rootKey(root), "rust");
+          for (const [name, content] of Object.entries(data.files)) await putVirtual(path.join(dir, name), content);
+        }
+        return st;
+      })();
+      rustState.set(root, st);
+    }
+    return await st.ready;
+  } catch {
+    return null;
+  }
+}
+function rustModules(doc) {
+  const root = projectRoot(path.dirname(doc.uri.fsPath));
+  const st = root && rustState.get(root);
+  return st && st.data ? st.data.modules || {} : {};
+}
+function rustPathItems(doc, range) {
+  const root = projectRoot(path.dirname(doc.uri.fsPath));
+  if (!root) return [];
+  return listRs(path.join(root, "src-tauri", "src")).map((rel) => {
+    const item = new vscode.CompletionItem("@tauri/" + rel, K.File);
+    item.range = range;
+    item.detail = "arquivo Rust (src-tauri/src/" + rel + ")";
+    return item;
+  });
+}
+function rustExportItems(doc, rel) {
+  return (rustModules(doc)[rel] || []).map((e) => {
+    const item = new vscode.CompletionItem(e.name, e.kind === "function" ? K.Function : K.Interface);
+    item.detail = e.kind === "function" ? e.name + e.detail : e.detail;
+    item.documentation = md(e.kind === "function" ? "`#[tauri::command]` em `" + rel + "`." : "Tipo do Rust em `" + rel + "` (struct/enum com serde).");
+    return item;
+  });
+}
+const rustDefinition = {
+  provideDefinition(doc, pos) {
+    const range = doc.getWordRangeAtPosition(pos, /[A-Za-z_$][\w$]*/);
+    const root = projectRoot(path.dirname(doc.uri.fsPath));
+    if (!range || !root) return void 0;
+    const word = doc.getText(range);
+    const re = /import\s*\{([^}]*)\}\s*from\s*["']@tauri\/([^"']+\.rs)["']/g;
+    const text = doc.getText();
+    let m;
+    while (m = re.exec(text)) {
+      const names = m[1].split(",").map((n) => n.trim().split(/\s+as\s+/));
+      const hit = names.find(([orig, local]) => (local || orig) === word);
+      if (!hit) continue;
+      const file = path.join(root, "src-tauri", "src", m[2]);
+      let src;
+      try {
+        src = fs.readFileSync(file, "utf8");
+      } catch {
+        return void 0;
+      }
+      const found = new RegExp("\\b(?:fn|struct|enum)\\s+" + hit[0] + "\\b").exec(src);
+      if (!found) return new vscode.Location(vscode.Uri.file(file), new vscode.Position(0, 0));
+      const before = src.slice(0, found.index);
+      const line = before.split("\n").length - 1;
+      return new vscode.Location(vscode.Uri.file(file), new vscode.Position(line, found.index - (before.lastIndexOf("\n") + 1)));
+    }
+    return void 0;
+  }
+};
 const TS_DIR = path.join(require("os").tmpdir(), "pierrot-ts-view");
 const tsDocs = /* @__PURE__ */ new Map();
 const tsBusy = /* @__PURE__ */ new Map();
 function tsFile(doc) {
   const key = doc.uri.toString();
   const hash = require("crypto").createHash("sha1").update(key).digest("hex").slice(0, 12);
-  return path.join(TS_DIR, hash + ".ts");
+  const root = projectRoot(path.dirname(doc.uri.fsPath)) || "_solto";
+  return path.join(TS_DIR, rootKey(root), hash + ".ts");
 }
 async function tsDocNow(doc) {
+  await ensureRust(doc);
   const content = tsView(doc.getText());
   const key = doc.uri.toString();
   let vd = tsDocs.get(key);
@@ -783,7 +969,7 @@ async function forwardHover(doc, pos, region) {
   }
 }
 function pierrotOnlyScript(linePrefix) {
-  return /\bimport\s+(?:\{[^}]*\}\s+from\s+)?["'][^"']*$/.test(linePrefix) || /\bimport\s*\{[^}]*$/.test(linePrefix) || /\b(client\.Redirect|time\.Sleep)\([^)]*\)\.\w*$/.test(linePrefix) || /\bset\.(?:Default|Fallback)\(\s*\w*$/.test(linePrefix) || /\b(set|get|client|time)\.\w*$/.test(linePrefix);
+  return /\bimport\s+(?:\{[^}]*\}\s+from\s+)?["'][^"']*$/.test(linePrefix) || /\bimport\s*\{[^}]*$/.test(linePrefix) || /\b(client\.Redirect|time\.Sleep)\([^)]*\)\.\w*$/.test(linePrefix) || /\bset\.(?:Default|Fallback)\(\s*\w*$/.test(linePrefix) || /\b(set|get|client|time|tauri)\.\w*$/.test(linePrefix);
 }
 function pierrotOnlyTemplate(linePrefix) {
   return /@(\w+)=\{(\w*)$/.test(linePrefix) || /\$\{[^}]*$/.test(linePrefix) || /(?:^|[^$@\w])\{[^}]*$/.test(linePrefix) || /^\s*@\w*$/.test(linePrefix);
@@ -899,7 +1085,11 @@ function setupDiagnostics(context) {
     collection,
     vscode.workspace.onDidOpenTextDocument(check),
     vscode.workspace.onDidChangeTextDocument((e) => later(e.document)),
-    vscode.workspace.onDidSaveTextDocument(check),
+    vscode.workspace.onDidSaveTextDocument((d) => {
+      check(d);
+      // um .rs mudou: os tipos e comandos que as páginas importam mudaram junto
+      if (d.fileName.endsWith(".rs")) vscode.workspace.textDocuments.forEach(check);
+    }),
     vscode.workspace.onDidCloseTextDocument((d) => {
       collection.delete(d.uri);
       runs.delete(d.uri.toString());
@@ -947,6 +1137,7 @@ function activate(context) {
       if (inStyle(text, offset)) return forwardCompletion(doc, pos, "css", trigger);
       const b = scriptBounds(text);
       if (b && offset >= b.start && offset <= b.end) {
+        await ensureRust(doc);
         const testItems = isTestDoc(doc) ? completeTest(doc, linePrefix, text) : null;
         if (testItems && !testItems.merge) return testItems;
         const own2 = [...testItems || [], ...completeScript(doc, pos, linePrefix, text)];
@@ -985,7 +1176,8 @@ function activate(context) {
       "=",
       ":"
     ),
-    vscode.languages.registerHoverProvider({ language: "pierrot" }, hover)
+    vscode.languages.registerHoverProvider({ language: "pierrot" }, hover),
+    vscode.languages.registerDefinitionProvider({ language: "pierrot" }, rustDefinition)
   );
 }
 function deactivate() {

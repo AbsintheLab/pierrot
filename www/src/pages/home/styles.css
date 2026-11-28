@@ -2,14 +2,97 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    min-height: calc(100vh - var(--topbar-height) - 10px);
+    gap: 0.75rem;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 5rem 1.5rem 6rem;
     text-align: center;
+}
+
+.home-badge {
+    padding: 0.2rem 0.75rem;
+    border: 1px solid var(--primary-border-color);
+    border-radius: 999px;
+    font-family: var(--font-code);
+    font-size: 0.75rem;
+    color: var(--thirdary-accent-color);
 }
 
 .home h1 {
     font-family: var(--font-display);
-    font-size: 4rem;
+    font-size: 5.5rem;
     font-weight: 400;
+    line-height: 1;
+}
+
+.home-tagline {
+    max-width: 38rem;
+    font-size: 1.2rem;
+    color: var(--secondary-font-color);
+}
+
+.home-code {
+    width: 100%;
+    max-width: 28rem;
+    text-align: left;
+}
+
+.home-cta {
+    display: flex;
+    gap: 0.75rem;
+    justify-content: center;
+}
+
+.home-btn {
+    padding: 0.55rem 1.25rem;
+    border: 1px solid var(--secondary-border-color);
+    border-radius: var(--border-radius-med);
+    color: var(--primary-font-color);
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.home-btn:hover {
+    border-color: var(--primary-accent-color);
+}
+
+.home-btn-main {
+    background-color: var(--primary-accent-color);
+    border-color: var(--primary-accent-color);
+    color: var(--on-accent-color);
+}
+
+.home-features {
+    list-style: none;
+    margin-top: 3rem;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1rem;
+    text-align: left;
+}
+
+.home-features li {
+    padding: 1.1rem 1.25rem;
+    border: 1px solid var(--primary-border-color);
+    border-top: 3px solid var(--secondary-accent-color);
+    border-radius: var(--border-radius-med);
+    background-color: var(--secondary-bg-color);
+}
+
+.home-features h2 {
+    margin-bottom: 0.4rem;
+    font-family: var(--font-display);
+    font-size: 1.4rem;
+    font-weight: 400;
+}
+
+.home-features p {
+    font-size: 0.9rem;
+    color: var(--secondary-font-color);
+}
+
+@media (max-width: 600px) {
+    .home h1 {
+        font-size: 3.5rem;
+    }
 }

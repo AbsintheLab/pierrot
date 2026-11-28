@@ -11,8 +11,16 @@
         "language": "Language"
     },
     "home": {
-        "text": "The home page comes later. For now, the",
-        "link": "documentation"
+        "badge": "v0.0.1 · first stable release",
+        "tagline": "A web framework in Go. Write HTML, CSS and TypeScript in a single .pierrot file and get a minimal static folder.",
+        "start": "Get started",
+        "github": "GitHub",
+        "f1t": "Truly static",
+        "f1d": "No heavy runtime and no node_modules in your project. The build is a folder of files for any host.",
+        "f2t": "Secure by default",
+        "f2d": "A per-page CSP, always-escaped text and unsafe attributes rejected at build time.",
+        "f3t": "Everything in the CLI",
+        "f3d": "Dev server with reload, browser tests, folder routes, i18n and desktop apps with Tauri."
     },
     "doc": {
         "guide": "Guide",
@@ -38,7 +46,7 @@
             "title": "Install",
             "a": "Pierrot is written in Go. With",
             "b": "installed, build the CLI and put it in your",
-            "check": "Check that the command is on your PATH. It lists the available commands:"
+            "check": "Check that the command is on your PATH. It prints the installed version (0.0.1):"
         },
         "create": {
             "title": "Create the project",
@@ -89,7 +97,21 @@
             "i18n": "Internationalization",
             "i18nText": "a multi-language site, no JS needed to translate",
             "tests": "Tests",
-            "testsText": "pierrot test opens the page in a headless browser"
+            "testsText": "pierrot test opens the page in a headless browser",
+            "cli": "Commands",
+            "cliText": "init, dev, build, check, test, get, download and tauri, with every option",
+            "deploy": "Publish your site",
+            "deployText": "dynamic routes, nginx, GitHub Pages, Netlify and Cloudflare Pages"
+        },
+        "reference": "Reference",
+        "ptOnly": "The reference pages are generated from the docs/ files in the repository, which are written in Portuguese.",
+        "nav": {
+            "cli": "Commands",
+            "language": "Language",
+            "tests": "Tests",
+            "i18n": "i18n",
+            "tauri": "Tauri",
+            "deploy": "Deploy"
         }
     }
 }

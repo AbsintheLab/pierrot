@@ -1,6 +1,6 @@
 # Referência da linguagem `.pierrot`
 
-Tudo que você pode escrever num arquivo `.pierrot`: os métodos `set`, `get`, `client` e `time`, as diretivas do template, componentes, imports e o `settings.json`.
+Tudo que você pode escrever num arquivo `.pierrot`: os métodos `set`, `get`, `client`, `time` e `tauri` ([docs/tauri.md](./tauri.md)), as diretivas do template, componentes, imports e o `settings.json`.
 
 Um arquivo `.pierrot` tem duas partes: um bloco `<script>` (TypeScript) e, depois dele, o template (HTML com `${}` e `@diretivas`).
 
@@ -418,6 +418,8 @@ O build gera uma CSP (`Content-Security-Policy`) sob medida por página, começa
 
 ## `settings.json`
 
+O pierrot também lê `settings.yaml`, `settings.yml` e `settings.xml` no lugar do `.json`, com os mesmos campos.
+
 ```json
 {
   "dev": { "entry": "./src/main.pierrot", "port": "3000" },
@@ -461,7 +463,9 @@ Lista de libs npm instaladas, no formato `"nome@versão[hash]"`. Quem escreve ne
 | `pierrot init <nome>` | Cria um projeto novo, com um `.gitignore` que já exclui `build/`, `.env` e chaves (`*.pem`, `*.key`). |
 | `pierrot dev` | Servidor de desenvolvimento: recompila ao salvar, troca só o CSS quando só ele mudou e mostra erros de compilação na página. |
 | `pierrot build` | Gera `./build`, só arquivos estáticos. |
+| `pierrot dev <arquivo.pierrot>` / `pierrot build <arquivo.pierrot>` | Arquivo único: um `.pierrot` com qualquer nome vira o site inteiro (rota `/`), sem `main.pierrot`, pastas nem `settings.json`, como um HTML. O `build` grava em `build/` ao lado do arquivo. Imports relativos funcionam; `set.Title` e as outras `set.*` podem ficar no próprio arquivo. Sem rotas, `settings.json` e i18n. |
 | `pierrot get <pacote[@versão]>` | Instala uma lib npm e anota em `settings.lib`. Sem argumentos, reinstala o que está em `settings.lib`. |
 | `pierrot download` | Instala exatamente o que está em `settings.lib`, conferindo os hashes. |
 | `pierrot test [caminho]` | Roda os `*_test.pierrot` num navegador sem janela. Veja [testes](./testes.md). |
+| `pierrot tauri init \| dev \| build` | App desktop com Tauri: `init` cria o `src-tauri/`, `dev` abre a janela com hot reload, `build` gera o instalador. Veja [tauri](./tauri.md). |
 | `pierrot check [caminho]` | Aponta erros de estrutura e de sintaxe do `<script>` (como um `;` que falta) com a linha e a coluna do arquivo, sem compilar o projeto. A extensão do VS Code usa esse comando para sublinhar os erros enquanto você digita (precisa de `pierrot` no PATH ou em `pierrot.path`). |

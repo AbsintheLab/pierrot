@@ -531,6 +531,10 @@ func (e *emitter) leanEvent(handle string, a entities.Attr) {
 
 func (e *emitter) callExpr(expr string) string {
 	x := e.jsx(expr)
+	// prop de componente chega como "(nome)"; sem tirar os parênteses a função não seria chamada
+	if n := len(x); n > 2 && x[0] == '(' && x[n-1] == ')' && reIdentPath.MatchString(x[1:n-1]) {
+		x = x[1 : n-1]
+	}
 	if reIdentPath.MatchString(x) {
 		return x + "()"
 	}

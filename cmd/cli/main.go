@@ -8,6 +8,7 @@ import (
 	_ "github.com/ViitoJooj/pierrot/internal/commands/download"
 	_ "github.com/ViitoJooj/pierrot/internal/commands/get"
 	_ "github.com/ViitoJooj/pierrot/internal/commands/init"
+	_ "github.com/ViitoJooj/pierrot/internal/commands/tauri"
 	_ "github.com/ViitoJooj/pierrot/internal/commands/test"
 )
 
