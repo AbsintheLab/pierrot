@@ -1,12 +1,13 @@
 <script>
     import "./styles.css";
     import { CodeBlock } from "../../components/codeblock.pierrot";
+    import { DocSide } from "../../components/docside.pierrot";
 
     set.Title("Quick start - Pierrot");
     set.Description("Pierrot quick start: install, create a project, run in development and build.");
 
     const cmdInstall = "git clone https://github.com/ViitoJooj/pierrot.git\ncd pierrot\nmake install";
-    const cmdVersion = "pierrot";
+    const cmdVersion = "pierrot --version";
     const cmdInit = "pierrot init meu-site\ncd meu-site";
     const cmdDev = "pierrot dev";
     const cmdBuild = "pierrot build";
@@ -16,10 +17,7 @@
 
 <div class="doc">
     <aside class="doc-side">
-        <nav aria-label="${i18n.doc.guide}">
-            <p class="doc-side-group">${i18n.doc.guide}</p>
-            <a class="doc-side-current" href="/doc">${i18n.doc.quickstart}</a>
-        </nav>
+        <DocSide current="quickstart" />
     </aside>
 
     <article class="doc-body">
@@ -41,7 +39,7 @@
         </p>
         <p>
             ${i18n.doc.lead.p3a}
-            <a href="https://github.com/ViitoJooj/pierrot/blob/main/docs/metodos.md" target="_blank" rel="noopener noreferrer">${i18n.doc.lead.p3link}</a>.
+            <a href="/doc/linguagem">${i18n.doc.lead.p3link}</a>.
         </p>
 
         <h2 id="instalar"><span class="step">1</span> ${i18n.doc.install.title}</h2>
@@ -100,16 +98,24 @@
         <h2 id="proximos">${i18n.doc.next.title}</h2>
         <ul class="doc-next">
             <li>
-                <a href="https://github.com/ViitoJooj/pierrot/blob/main/docs/metodos.md" target="_blank" rel="noopener noreferrer">${i18n.doc.next.reference}</a>
+                <a href="/doc/cli">${i18n.doc.next.cli}</a>
+                <span>${i18n.doc.next.cliText}</span>
+            </li>
+            <li>
+                <a href="/doc/linguagem">${i18n.doc.next.reference}</a>
                 <span>${i18n.doc.next.referenceText}</span>
             </li>
             <li>
-                <a href="https://github.com/ViitoJooj/pierrot/blob/main/docs/i18n.md" target="_blank" rel="noopener noreferrer">${i18n.doc.next.i18n}</a>
+                <a href="/doc/i18n">${i18n.doc.next.i18n}</a>
                 <span>${i18n.doc.next.i18nText}</span>
             </li>
             <li>
-                <a href="https://github.com/ViitoJooj/pierrot/blob/main/docs/testes.md" target="_blank" rel="noopener noreferrer">${i18n.doc.next.tests}</a>
+                <a href="/doc/testes">${i18n.doc.next.tests}</a>
                 <span>${i18n.doc.next.testsText}</span>
+            </li>
+            <li>
+                <a href="/doc/deploy">${i18n.doc.next.deploy}</a>
+                <span>${i18n.doc.next.deployText}</span>
             </li>
         </ul>
     </article>

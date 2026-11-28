@@ -418,6 +418,8 @@ O build gera uma CSP (`Content-Security-Policy`) sob medida por página, começa
 
 ## `settings.json`
 
+O pierrot também lê `settings.yaml`, `settings.yml` e `settings.xml` no lugar do `.json`, com os mesmos campos.
+
 ```json
 {
   "dev": { "entry": "./src/main.pierrot", "port": "3000" },

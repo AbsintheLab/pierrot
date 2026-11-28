@@ -166,5 +166,34 @@
         "prefix": "regex",
         "body": ["var ${1:nome}:regex = \"${2:^[a-z]{3,8}\\$}\";"],
         "description": "Regex com Gen() e Validate() para arquivos de teste"
+    },
+    "Importar comando Rust (Tauri)": {
+        "prefix": "tauri-import",
+        "body": ["import { ${1:comando} } from \"@tauri/${2:commands}.rs\";"],
+        "description": "Importa uma função #[tauri::command] de src-tauri/src; o compilador confere nome, argumentos e tipos"
+    },
+    "Página que chama a API pelo Rust (Tauri)": {
+        "prefix": "tauri-page",
+        "body": [
+            "<script>",
+            "\timport { ${1:buscar} } from \"@tauri/${2:commands}.rs\";",
+            "\timport { ${3:Usuario} } from \"@tauri/${4:models}.rs\";",
+            "",
+            "\tlet ${5:item}: ${3:Usuario};",
+            "\tlet erro = \"\";",
+            "",
+            "\tasync function carregar() {",
+            "\t\ttry { ${5:item} = await ${1:buscar}(Number(get.Param(\"${6:id}\"))); }",
+            "\t\tcatch (e) { erro = String(e); }",
+            "\t}",
+            "\tcarregar();",
+            "</script>",
+            "",
+            "<main>",
+            "\t<p>\\${${5:item}.${7:nome}}</p>",
+            "\t<p>\\${erro}</p>",
+            "</main>"
+        ],
+        "description": "Página de rota dinâmica (pages/x/[id]) que busca um item por um comando Rust"
     }
 }

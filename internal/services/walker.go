@@ -12,6 +12,12 @@ import (
 )
 
 func Load(root string, settings *entities.Settings) (*entities.Project, []entities.Diag) {
+	return LoadOverlay(root, settings, nil)
+}
+
+// LoadOverlay é o Load com o texto de alguns arquivos vindo da memória (o editor),
+// por caminho absoluto, no lugar do que está no disco.
+func LoadOverlay(root string, settings *entities.Settings, overlay map[string][]byte) (*entities.Project, []entities.Diag) {
 	entry := settings.GetDev().GetEntry()
 	if entry == "" {
 		entry = "./src/main.pierrot"
@@ -47,6 +53,9 @@ func Load(root string, settings *entities.Settings) (*entities.Project, []entiti
 			return
 		}
 		src, err := os.ReadFile(path)
+		if o, ok := overlay[path]; ok {
+			src, err = o, nil
+		}
 		if entrySrc != nil && path == p.Entry {
 			src, err = entrySrc, nil
 		}
@@ -126,6 +135,7 @@ func Load(root string, settings *entities.Settings) (*entities.Project, []entiti
 		p.Pages = append(p.Pages, pg)
 	}
 	diags = append(diags, loadI18N(p, layout)...)
+	p.Rust = loadRust(root)
 	return p, diags
 }
 

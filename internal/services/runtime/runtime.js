@@ -73,6 +73,34 @@ export const tInvoke = (cmd, args) => {
   if (!t) return Promise.reject(new Error("tauri.Invoke só funciona dentro do Tauri (pierrot tauri dev)"));
   return t.core.invoke(cmd, args).finally(() => setTimeout(update, 0));
 };
+const GUARD = {
+  string: (v) => typeof v === "string",
+  number: (v) => typeof v === "number",
+  int: (v) => Number.isInteger(v),
+  uint: (v) => Number.isInteger(v) && v >= 0,
+  boolean: (v) => typeof v === "boolean",
+  array: (v) => Array.isArray(v),
+  object: (v) => typeof v === "object" && !Array.isArray(v),
+  any: () => true
+};
+export const tGuard = (cmd, args, spec) => {
+  try {
+    for (const k in spec) {
+      let t = spec[k];
+      const opt = t.endsWith("?");
+      if (opt) t = t.slice(0, -1);
+      const v = args[k];
+      if (v == null) {
+        if (opt || t === "any") continue;
+        throw new TypeError(cmd + "(" + k + "): faltou o argumento (" + t + ")");
+      }
+      if (!GUARD[t](v)) throw new TypeError(cmd + "(" + k + "): esperado " + t + ", recebeu " + (Array.isArray(v) ? "array" : typeof v) + " (" + JSON.stringify(v) + ")");
+    }
+  } catch (e) {
+    return Promise.reject(e);
+  }
+  return tInvoke(cmd, args);
+};
 export const update = () => {
   for (const b of binds) b();
 };

@@ -1,0 +1,272 @@
+<!-- gerado por www/scripts/gen_docs.py a partir de docs/metodos.md: não edite -->
+<script>
+    import "../styles.css";
+    import { DocSide } from "../../../components/docside.pierrot";
+
+    set.Title("Referência da linguagem .pierrot - Pierrot");
+    set.Description("Referência da linguagem .pierrot: set, get, client, time, template, componentes, imports e settings.json.");
+
+    // botão "copiar" de todos os blocos de código da página
+    document.addEventListener("click", (e) => {
+        const b = (e.target as HTMLElement).closest("button");
+        const code = b && b.closest("figure")?.querySelector("code");
+        if (!b || !code) return;
+        navigator.clipboard.writeText(code.textContent ?? "");
+        const antes = b.textContent;
+        b.textContent = "ok";
+        setTimeout(() => { b.textContent = antes; }, 1500);
+    });
+</script>
+
+<div class="doc">
+    <aside class="doc-side">
+        <DocSide current="linguagem" />
+    </aside>
+
+    <article class="doc-body">
+        <p class="doc-kicker">${i18n.doc.reference}</p>
+        <h1>Referência da linguagem <code>.pierrot</code></h1>
+        <p class="doc-note">${i18n.doc.ptOnly}</p>
+        <p>Tudo que você pode escrever num arquivo <code>.pierrot</code>: os métodos <code>set</code>, <code>get</code>, <code>client</code>, <code>time</code> e <code>tauri</code> (<a href="/doc/tauri">docs/tauri.md</a>), as diretivas do template, componentes, imports e o <code>settings.json</code>.</p>
+        <p>Um arquivo <code>.pierrot</code> tem duas partes: um bloco <code>&lt;script&gt;</code> (TypeScript) e, depois dele, o template (HTML com <code>&#36;{}</code> e <code>&#64;diretivas</code>).</p>
+        <figure class="codeblock"><figcaption class="codeblock-bar"><span class="codeblock-label">pierrot</span><button class="codeblock-copy" type="button">${i18n.ui.copy}</button></figcaption><pre class="codeblock-pre"><code>&lt;script&gt;
+    import &quot;./styles.css&quot;;
+    let n = 0;
+    function inc() { n = n + 1; }
+&lt;/script&gt;
+
+&lt;main&gt;
+    &lt;button &#64;click={inc}&gt;cliquei &#36;{n} vezes&lt;/button&gt;
+&lt;/main&gt;</code></pre></figure>
+        <ul><li><a href="#estrutura-do-projeto-e-rotas">Estrutura do projeto e rotas</a></li><li><a href="#set-metadados-da-página"><code>set</code>: metadados da página</a></li><li><a href="#get-ler-a-url-o-status-e-variáveis-de-ambiente"><code>get</code>: ler a URL, o status e variáveis de ambiente</a></li><li><a href="#client-navegação"><code>client</code>: navegação</a></li><li><a href="#time-esperar"><code>time</code>: esperar</a></li><li><a href="#template">Template</a></li><li><a href="#componentes-e-props">Componentes e props</a></li><li><a href="#imports">Imports</a></li><li><a href="#restrições-de-segurança">Restrições de segurança</a></li><li><a href="#settingsjson"><code>settings.json</code></a></li><li><a href="#comandos">Comandos</a></li></ul>
+        <h2 id="estrutura-do-projeto-e-rotas">Estrutura do projeto e rotas</h2>
+        <figure class="codeblock"><figcaption class="codeblock-bar"><span class="codeblock-label">texto</span><button class="codeblock-copy" type="button">${i18n.ui.copy}</button></figcaption><pre class="codeblock-pre"><code>meu-site/
+├── settings.json
+└── src/
+    ├── main.pierrot          layout: set.*, &lt;Page /&gt;
+    ├── styles.css
+    ├── assets/               copiado para o build (robots.txt, imagens, fontes...)
+    └── pages/
+        ├── home/index.pierrot
+        ├── errors/index.pierrot
+        └── post/[id]/index.pierrot</code></pre></figure>
+        <ul><li>Cada pasta de <code>src/pages/</code> com um <code>index.pierrot</code> vira uma rota: <code>pages/post/</code> → <code>/post</code>.</li><li>Uma pasta entre colchetes é um parâmetro: <code>pages/post/[id]/</code> → <code>/post/:id</code>. Veja <a href="#getparamnome"><code>get.Param</code></a>.</li><li>A página inicial e a de erro são escolhidas em <code>main.pierrot</code> com <a href="#setdefaultpágina"><code>set.Default</code></a> e <a href="#setfallbackpágina"><code>set.Fallback</code></a>.</li><li>O <code>main.pierrot</code> é o <strong>layout</strong>: toda página é desenhada no lugar do <code>&lt;Page /&gt;</code>.</li></ul>
+        <h2 id="set-metadados-da-página"><code>set</code>: metadados da página</h2>
+        <p>Valem em qualquer arquivo de página ou layout, no <code>&lt;script&gt;</code>. Todos (menos <code>Default</code> e <code>Fallback</code>) aceitam <strong>só uma string literal entre aspas duplas</strong>; variáveis e expressões dão erro de build.</p>
+        <figure class="codeblock"><figcaption class="codeblock-bar"><span class="codeblock-label">pierrot</span><button class="codeblock-copy" type="button">${i18n.ui.copy}</button></figcaption><pre class="codeblock-pre"><code>&lt;script&gt;
+    set.Title(&quot;Meu site&quot;);
+    set.Description(&quot;Um site feito com Pierrot&quot;);
+    set.Charset(&quot;UTF-8&quot;);
+    set.Icon(&quot;./assets/favicon.ico&quot;);
+    set.Robots(&quot;./assets/robots.txt&quot;);
+    set.Llms(&quot;./assets/llms.txt&quot;);
+    set.Sitemap(&quot;./assets/sitemap.xml&quot;);
+    set.I18N(&quot;./i18n&quot;);
+    set.Default(Home);
+    set.Fallback(Errors);
+&lt;/script&gt;</code></pre></figure>
+        <h3 id="settitletexto"><code>set.Title(texto)</code></h3>
+        <p>Define o <code>&lt;title&gt;</code>. Se a página e o layout definirem, vale o da página.</p>
+        <h3 id="setdescriptiontexto"><code>set.Description(texto)</code></h3>
+        <p>Define <code>&lt;meta name=&quot;description&quot;&gt;</code>.</p>
+        <h3 id="setcharsetnome"><code>set.Charset(nome)</code></h3>
+        <p>Define o <code>&lt;meta charset&gt;</code>. O padrão é <code>UTF-8</code>.</p>
+        <h3 id="seticoncaminho"><code>set.Icon(caminho)</code></h3>
+        <p>Ícone da aba. O caminho é relativo ao arquivo que chama. Se o arquivo não existir, o build avisa e a página fica sem ícone (<code>&lt;link rel=icon href=data:,&gt;</code>, sem erro 404 no navegador).</p>
+        <h3 id="setrobotscaminho"><code>set.Robots(caminho)</code></h3>
+        <p>Copia o arquivo para <code>robots.txt</code> na raiz do build. Só vale no layout (<code>main.pierrot</code>).</p>
+        <h3 id="setllmscaminho"><code>set.Llms(caminho)</code></h3>
+        <p>Copia o arquivo para <code>llms.txt</code> na raiz do build. Só vale no layout.</p>
+        <h3 id="setsitemapcaminho"><code>set.Sitemap(caminho)</code></h3>
+        <p>Publica o <code>sitemap.xml</code> na raiz do build. O caminho é relativo ao arquivo que chama, igual ao <code>set.Robots</code>. Se o arquivo existir, ele é copiado como está; se não existir, o pierrot gera o sitemap. Sem <code>set.Sitemap</code>, o sitemap também é gerado na raiz. Só vale no layout.</p>
+        <p>O sitemap só é gerado se o <a href="#prd"><code>settings</code></a> tiver <code>prd.domain</code> (ex.: <code>&quot;https://murkio.com&quot;</code>); sem o domínio, <code>set.Sitemap</code> dá erro. Build, <code>pierrot dev</code> e testes geram o arquivo, com uma URL para cada página. A página <code>404</code> e as rotas com <code>[param]</code> ficam de fora, e com <a href="/doc/i18n">i18n</a> entra uma URL por idioma. Um arquivo seu no caminho de <code>set.Sitemap</code> tem prioridade sobre o gerado.</p>
+        <p>Com <code>set.Sitemap</code>, o <code>pierrot dev</code> também grava o sitemap gerado nesse caminho, dentro do <code>src</code> (por exemplo <code>src/assets/sitemap.xml</code>), e o refaz a cada save. Assim você confere o arquivo sem rodar o build. O arquivo gravado leva uma linha de comentário <code>&lt;!-- gerado pelo pierrot dev ... --&gt;</code>; é ela que diz ao pierrot que o arquivo é dele. Para escrever o seu à mão, apague essa linha: sem ela o pierrot nunca mais mexe no arquivo. O arquivo não vai para o <code>.gitignore</code>: pode (e deve) ir para o git, porque o sitemap é público.</p>
+        <p>Se o site tem <a href="#setrobotscaminho"><code>set.Robots</code></a>, o build acrescenta <code>Sitemap: https://meusite.com/sitemap.xml</code> na última linha do <code>robots.txt</code> publicado (o arquivo em <code>src</code> não muda). Se o seu <code>robots.txt</code> já tem uma linha <code>Sitemap:</code>, ele fica como está.</p>
+        <h3 id="seti18npasta"><code>set.I18N(pasta)</code></h3>
+        <p>Liga o site multi-idioma: cada <code>.json</code> da pasta vira um idioma e uma rota (<code>pt-br.json</code> → <code>/pt-br/</code>), e <code>&#36;{i18n.chave}</code> no template é traduzido no build. Só vale no layout. Veja <a href="/doc/i18n">i18n</a>.</p>
+        <h3 id="setdefaultpágina"><code>set.Default(Página)</code></h3>
+        <p>Página da rota <code>/</code>. O argumento é o nome de um componente <strong>importado</strong> no mesmo arquivo; se não foi importado, o build dá erro. Só vale no layout.</p>
+        <h3 id="setfallbackpágina"><code>set.Fallback(Página)</code></h3>
+        <p>Página usada como <code>404.html</code>. Mesmas regras de <code>set.Default</code>.</p>
+        <figure class="codeblock"><figcaption class="codeblock-bar"><span class="codeblock-label">pierrot</span><button class="codeblock-copy" type="button">${i18n.ui.copy}</button></figcaption><pre class="codeblock-pre"><code>&lt;script&gt;
+    import { Home } from &quot;./pages/home/index.pierrot&quot;;
+    import { Errors } from &quot;./pages/errors/index.pierrot&quot;;
+    set.Default(Home);
+    set.Fallback(Errors);
+&lt;/script&gt;
+
+&lt;Page /&gt;</code></pre></figure>
+        <p>Uma chave <code>set.</code> que não existe (por exemplo <code>set.Foo</code>) dá erro de build.</p>
+        <h2 id="get-ler-a-url-o-status-e-variáveis-de-ambiente"><code>get</code>: ler a URL, o status e variáveis de ambiente</h2>
+        <h3 id="getpathn"><code>get.Path(n)</code></h3>
+        <p>Devolve o segmento <code>n</code> da URL, contando a partir de <strong>1</strong>, já decodificado. Em <code>/post/42/editar</code>: <code>get.Path(1)</code> é <code>&quot;post&quot;</code>, <code>get.Path(2)</code> é <code>&quot;42&quot;</code>. Se o segmento não existe, devolve <code>&quot;&quot;</code>.</p>
+        <p>Quebra se a página mudar de nível. Prefira <code>get.Param</code>.</p>
+        <h3 id="getparamnome"><code>get.Param(nome)</code></h3>
+        <p>Devolve o valor do parâmetro pelo <strong>nome da pasta</strong> <code>[nome]</code>. Em <code>pages/post/[id]/index.pierrot</code>, acessando <code>/post/42</code>:</p>
+        <figure class="codeblock"><figcaption class="codeblock-bar"><span class="codeblock-label">pierrot</span><button class="codeblock-copy" type="button">${i18n.ui.copy}</button></figcaption><pre class="codeblock-pre"><code>&lt;script&gt;
+    let id = get.Param(&quot;id&quot;);   // &quot;42&quot;
+&lt;/script&gt;
+
+&lt;h1&gt;Post &#36;{id}&lt;/h1&gt;</code></pre></figure>
+        <p>Se o nome não existe na rota, devolve <code>&quot;&quot;</code>. Funciona em qualquer hospedagem; veja <a href="/doc/deploy">Rotas dinâmicas</a>.</p>
+        <blockquote><p>O valor só existe no navegador. O HTML estático dessa página sai sem ele, então ele aparece depois que o JS roda.</p></blockquote>
+        <h3 id="getstatus"><code>get.Status()</code></h3>
+        <p>Devolve o status da página como <strong>texto</strong>: <code>&quot;200&quot;</code> nas páginas normais e <code>&quot;404&quot;</code> na página de <code>set.Fallback</code>. Quando o valor é conhecido no build, ele já vira literal no HTML e o <code>&#64;if</code> some ou é resolvido na compilação.</p>
+        <figure class="codeblock"><figcaption class="codeblock-bar"><span class="codeblock-label">pierrot</span><button class="codeblock-copy" type="button">${i18n.ui.copy}</button></figcaption><pre class="codeblock-pre"><code>&#64;if status == 404
+    &lt;h1&gt;Página não encontrada&lt;/h1&gt;
+&#64;end</code></pre></figure>
+        <p>(com <code>let status = get.Status();</code> no script)</p>
+        <h3 id="getdotenvnome"><code>get.Dotenv(&quot;NOME&quot;)</code></h3>
+        <p>Troca a chamada pelo valor da variável <code>NOME</code> do arquivo <code>.env</code>, <strong>na hora do build</strong>. Exige <code>dev.dotenv</code> no <code>settings.json</code>:</p>
+        <figure class="codeblock"><figcaption class="codeblock-bar"><span class="codeblock-label">json</span><button class="codeblock-copy" type="button">${i18n.ui.copy}</button></figcaption><pre class="codeblock-pre"><code>{ &quot;dev&quot;: { &quot;dotenv&quot;: &quot;./.env&quot; } }</code></pre></figure>
+        <figure class="codeblock"><figcaption class="codeblock-bar"><span class="codeblock-label">pierrot</span><button class="codeblock-copy" type="button">${i18n.ui.copy}</button></figcaption><pre class="codeblock-pre"><code>&lt;script&gt;
+    const api = get.Dotenv(&quot;API_URL&quot;);
+&lt;/script&gt;</code></pre></figure>
+        <p>Regras:</p>
+        <ul><li>O argumento tem que ser uma string literal com aspas duplas: <code>get.Dotenv(&quot;API_URL&quot;)</code>. Variável ou expressão dá erro.</li><li>Se <code>NOME</code> não existe no <code>.env</code>, o build dá erro.</li><li><strong>O valor fica escrito no JS/HTML publicado, visível para qualquer visitante.</strong> Use só para dados públicos (URL de API, ID público). Nunca coloque senha, token ou chave secreta. Se o nome tiver <code>SECRET</code>, <code>TOKEN</code>, <code>PASSWORD</code>, <code>PRIVATE</code> ou <code>KEY</code>, o build avisa.</li><li><strong>Só entra no build o que o código chama.</strong> As outras variáveis do <code>.env</code> nunca são escritas na saída, e chamadas dentro de comentários são ignoradas.</li><li>Arquivos <code>.env*</code> dentro de <code>src/assets/</code> nunca são copiados para o build (o build avisa).</li></ul>
+        <p>Um método que não existe (<code>get.Foo</code>) dá erro de build: <code>get</code> só tem <code>Path</code>, <code>Param</code>, <code>Status</code> e <code>Dotenv</code>.</p>
+        <h2 id="client-navegação"><code>client</code>: navegação</h2>
+        <h3 id="clientredirecturl"><code>client.Redirect(url)</code></h3>
+        <p>Navega para a <code>url</code> na mesma aba.</p>
+        <figure class="codeblock"><figcaption class="codeblock-bar"><span class="codeblock-label">pierrot</span><button class="codeblock-copy" type="button">${i18n.ui.copy}</button></figcaption><pre class="codeblock-pre"><code>&lt;script&gt;
+    function voltar() {
+        client.Redirect(&quot;/&quot;);
+    }
+&lt;/script&gt;</code></pre></figure>
+        <h3 id="clientredirecturlnewtab"><code>client.Redirect(url).newTab()</code></h3>
+        <p>Abre a <code>url</code> em outra aba (com <code>noopener,noreferrer</code>).</p>
+        <figure class="codeblock"><figcaption class="codeblock-bar"><span class="codeblock-label">pierrot</span><button class="codeblock-copy" type="button">${i18n.ui.copy}</button></figcaption><pre class="codeblock-pre"><code>client.Redirect(&quot;https://exemplo.com&quot;).newTab();</code></pre></figure>
+        <p>Só aceita <code>http</code>, <code>https</code>, <code>mailto</code>, <code>tel</code> e caminhos relativos. Qualquer outro esquema (como <code>javascript:</code>) vira <code>#</code>.</p>
+        <h2 id="time-esperar"><code>time</code>: esperar</h2>
+        <h3 id="timesleepnunidade"><code>time.Sleep(n).unidade()</code></h3>
+        <p>Espera <code>n</code> unidades de tempo antes de continuar a função. Unidades: <code>msec</code>, <code>sec</code>, <code>min</code>, <code>hr</code>, <code>day</code>, <code>week</code>, <code>month</code>, <code>year</code>.</p>
+        <figure class="codeblock"><figcaption class="codeblock-bar"><span class="codeblock-label">pierrot</span><button class="codeblock-copy" type="button">${i18n.ui.copy}</button></figcaption><pre class="codeblock-pre"><code>&lt;script&gt;
+    let count = 30;
+
+    function contagem() {
+        while (count &gt; 0) {
+            time.Sleep(1).sec();
+            count--;
+        }
+        client.Redirect(&quot;/&quot;);
+    }
+
+    contagem();
+&lt;/script&gt;
+
+&lt;p&gt;Voltando em &#36;{count}s&lt;/p&gt;</code></pre></figure>
+        <p>Regras:</p>
+        <ul><li>Só pode ser usado <strong>dentro de uma função</strong> (<code>function nome() { ... }</code>); fora dela o build dá erro.</li><li>O compilador transforma a função em assíncrona e espera a pausa; depois dela, a tela é atualizada sozinha.</li></ul>
+        <h2 id="template">Template</h2>
+        <p>O template é o HTML depois do <code>&lt;script&gt;</code>.</p>
+        <h3 id="interpolação-expressão">Interpolação <code>&#36;{expressão}</code></h3>
+        <p>Mostra o valor de uma variável ou expressão. Sempre entra como <strong>texto</strong> (nunca como HTML), então não há injeção de HTML.</p>
+        <figure class="codeblock"><figcaption class="codeblock-bar"><span class="codeblock-label">pierrot</span><button class="codeblock-copy" type="button">${i18n.ui.copy}</button></figcaption><pre class="codeblock-pre"><code>&lt;p&gt;Olá, &#36;{nome}!&lt;/p&gt;
+&lt;a href=&quot;/post/&#36;{id}&quot;&gt;ver post&lt;/a&gt;
+&lt;p class=&quot;card &#36;{ativo ? &#x27;on&#x27; : &#x27;off&#x27;}&quot;&gt;...&lt;/p&gt;</code></pre></figure>
+        <p>Funciona dentro de texto e dentro de atributos entre aspas.</p>
+        <h3 id="eventos-eventofunção">Eventos <code>&#64;evento={função}</code></h3>
+        <p>Liga uma função a um evento do navegador. O nome é o do evento sem o <code>on</code>: <code>&#64;click</code>, <code>&#64;input</code>, <code>&#64;submit</code>, <code>&#64;keydown</code>...</p>
+        <figure class="codeblock"><figcaption class="codeblock-bar"><span class="codeblock-label">pierrot</span><button class="codeblock-copy" type="button">${i18n.ui.copy}</button></figcaption><pre class="codeblock-pre"><code>&lt;button &#64;click={salvar}&gt;Salvar&lt;/button&gt;</code></pre></figure>
+        <p>Também vale chamar a função com argumentos (roda só no evento) e escrever o nome no estilo <code>&#64;onClick</code>:</p>
+        <figure class="codeblock"><figcaption class="codeblock-bar"><span class="codeblock-label">pierrot</span><button class="codeblock-copy" type="button">${i18n.ui.copy}</button></figcaption><pre class="codeblock-pre"><code>&lt;button &#64;onClick={ir(&quot;/lambda&quot;)}&gt;Lambda&lt;/button&gt;</code></pre></figure>
+        <p>Num <strong>componente</strong>, o <code>&#64;evento</code> é repassado ao(s) elemento(s) raiz dele: <code>&lt;Card &#64;click={ir(&quot;/lambda&quot;)} /&gt;</code>. Se o componente não tem elemento raiz, o build dá erro.</p>
+        <p>Atributos <code>onclick=</code> e semelhantes são <strong>proibidos</strong> (a CSP os bloqueia); o build dá erro e sugere o <code>&#64;</code>.</p>
+        <h3 id="bindvariável"><code>&#64;bind={variável}</code></h3>
+        <p>Liga um campo à variável nos dois sentidos. Só vale em <code>&lt;input&gt;</code>, <code>&lt;textarea&gt;</code> e <code>&lt;select&gt;</code>, e precisa ser o nome de uma variável.</p>
+        <figure class="codeblock"><figcaption class="codeblock-bar"><span class="codeblock-label">pierrot</span><button class="codeblock-copy" type="button">${i18n.ui.copy}</button></figcaption><pre class="codeblock-pre"><code>&lt;script&gt;
+    let nome = &quot;&quot;;
+&lt;/script&gt;
+
+&lt;input &#64;bind={nome}&gt;
+&lt;p&gt;Você digitou: &#36;{nome}&lt;/p&gt;</code></pre></figure>
+        <h3 id="if-condição--else--end"><code>&#64;if condição</code> / <code>&#64;else</code> / <code>&#64;end</code></h3>
+        <p>Mostra um bloco só se a condição for verdadeira. O fechamento é <code>&#64;end</code> (ou <code>&#64;endif</code>, que é o mesmo).</p>
+        <figure class="codeblock"><figcaption class="codeblock-bar"><span class="codeblock-label">pierrot</span><button class="codeblock-copy" type="button">${i18n.ui.copy}</button></figcaption><pre class="codeblock-pre"><code>&#64;if logado
+    &lt;p&gt;Bem-vindo&lt;/p&gt;
+&#64;else
+    &lt;p&gt;Entre na sua conta&lt;/p&gt;
+&#64;end</code></pre></figure>
+        <ul><li><code>&#64;if</code> sem condição, <code>&#64;else</code> sem <code>&#64;if</code> e <code>&#64;if</code> sem <code>&#64;end</code> dão erro.</li><li>**Não existe <code>&#64;else if</code>.** Escrever <code>&#64;else if x == 2</code> dá erro de build. Para encadear, ponha outro <code>&#64;if</code> dentro do <code>&#64;else</code>.</li><li>Se a condição já é conhecida no build (por exemplo <code>get.Status()</code>), o bloco vira HTML fixo ou some.</li></ul>
+        <h3 id="for"><code>&#64;for</code></h3>
+        <p>Repete um bloco. Há quatro formas:</p>
+        <figure class="codeblock"><figcaption class="codeblock-bar"><span class="codeblock-label">pierrot</span><button class="codeblock-copy" type="button">${i18n.ui.copy}</button></figcaption><pre class="codeblock-pre"><code>&#64;for item in itens
+    &lt;li&gt;&#36;{item}&lt;/li&gt;
+&#64;end
+
+&#64;for i in 0...10
+    &lt;button&gt;&#36;{i}&lt;/button&gt;
+&#64;end
+
+&#64;for 0...10
+    &lt;span&gt;.&lt;/span&gt;
+&#64;end
+
+&#64;for
+    &#64;break i &gt;= 5
+    &lt;span&gt;&#36;{i}&lt;/span&gt;
+&#64;end</code></pre></figure>
+        <ul><li><code>&#64;for x in lista</code>: percorre uma lista.</li><li><code>&#64;for i in a...b</code> / <code>&#64;for a...b</code>: faixa <strong>inclusiva</strong> (<code>0...10</code> dá 11 itens). Os limites podem ser variáveis reativas (<code>&#64;for n...10</code>). Faixa constante acima de 100000 itens é erro.</li><li><code>&#64;for</code> sozinho: repete até o <code>&#64;break</code>; <code>i</code> é o contador. Tem teto de 1000 voltas. Sem <code>&#64;break</code> é erro de build (seria infinito).</li><li><code>&#64;break condição</code> só vale como <strong>primeira linha</strong> direta de um <code>&#64;for</code>, e só pode haver um.</li></ul>
+        <h2 id="componentes-e-props">Componentes e props</h2>
+        <p>Um componente é outro arquivo <code>.pierrot</code>. Importe e use como tag com letra maiúscula.</p>
+        <p><code>src/components/card.pierrot</code>:</p>
+        <figure class="codeblock"><figcaption class="codeblock-bar"><span class="codeblock-label">pierrot</span><button class="codeblock-copy" type="button">${i18n.ui.copy}</button></figcaption><pre class="codeblock-pre"><code>&lt;script&gt;
+    let title: string;
+    let cor: string;
+&lt;/script&gt;
+
+&lt;div class=&quot;card&quot;&gt;&#36;{title}&lt;/div&gt;</code></pre></figure>
+        <p>Em uma página:</p>
+        <figure class="codeblock"><figcaption class="codeblock-bar"><span class="codeblock-label">pierrot</span><button class="codeblock-copy" type="button">${i18n.ui.copy}</button></figcaption><pre class="codeblock-pre"><code>&lt;script&gt;
+    import { Card } from &quot;../../components/card.pierrot&quot;;
+    let nome = &quot;João&quot;;
+&lt;/script&gt;
+
+&lt;Card title=&quot;Oi&quot; cor=&quot;azul&quot; /&gt;
+&lt;Card title={nome} cor=&quot;verde&quot; /&gt;</code></pre></figure>
+        <ul><li><strong>Props</strong> são as variáveis declaradas com <code>let nome: tipo;</code> (sem valor) no componente. Passar uma prop que o componente não declara dá erro.</li><li>No template do componente, <code>{nome}</code> é atalho de <code>&#36;{nome}</code> para as props declaradas (<code>&lt;p&gt;{title}&lt;/p&gt;</code>). Só vale para nomes declarados como prop: <code>{outra}</code> continua sendo texto, e <code>&#36;{x}</code> e <code>&#64;click={f}</code> não mudam.</li><li><strong>Props de referência</strong> (<code>let valor: Ref&lt;string&gt;;</code>): em vez de um valor, a página passa o <strong>nome de uma variável sua</strong> (<code>valor={nome}</code>), e o componente a liga com <code>&#64;bind</code>. É uma troca feita no build (<code>&#64;bind={valor}</code> vira <code>&#64;bind={nome}</code>), não um ponteiro em tempo de execução. Passar texto fixo ou uma expressão (<code>valor=&quot;abc&quot;</code>, <code>valor={a + 1}</code>) ou esquecer a prop dá erro de build. Para guardar dois valores, declare duas props:<figure class="codeblock"><figcaption class="codeblock-bar"><span class="codeblock-label">pierrot</span><button class="codeblock-copy" type="button">${i18n.ui.copy}</button></figcaption><pre class="codeblock-pre"><code>&lt;!-- form.pierrot --&gt;
+&lt;script&gt;
+    let nome: Ref&lt;string&gt;;
+    let email: Ref&lt;string&gt;;
+&lt;/script&gt;
+&lt;input &#64;bind={nome}&gt;
+&lt;input type=&quot;email&quot; &#64;bind={email}&gt;
+
+&lt;!-- página --&gt;
+&lt;Form nome={n} email={e} /&gt;</code></pre></figure></li><li>Uma variável com valor (<code>let ativo: boolean = false;</code>) é estado do componente, não prop; use-a no template com <code>&#36;{ativo}</code>.</li><li>Uma prop pode ser passada a um evento: <code>&lt;button &#64;click={copiar(cmd)}&gt;</code> chama <code>copiar</code> com o valor da prop <code>cmd</code> da instância.</li><li><code>prop=&quot;texto&quot;</code> passa um texto fixo; <code>prop={expressão}</code> passa o valor de uma expressão (função, número, variável).</li><li>Componentes <strong>não</strong> aceitam <code>&#64;evento</code> nem <code>&#64;bind</code>. Para reagir a um evento, passe a função como prop.</li><li><code>&lt;Page /&gt;</code> só pode ser usado no layout (<code>main.pierrot</code>); é onde a página da rota entra.</li><li>Scripts da página e dos componentes dividem o mesmo escopo: declarar o mesmo nome duas vezes é erro de build.</li></ul>
+        <h2 id="imports">Imports</h2>
+        <figure class="codeblock"><figcaption class="codeblock-bar"><span class="codeblock-label">pierrot</span><button class="codeblock-copy" type="button">${i18n.ui.copy}</button></figcaption><pre class="codeblock-pre"><code>&lt;script&gt;
+    import &quot;./styles.css&quot;;                          // CSS da página (purgado e minificado no build)
+    import &quot;./util.ts&quot;;                             // script TS/JS local
+    import { Card } from &quot;./card.pierrot&quot;;          // componente
+    import { Chart } from &quot;chart.js&quot;;               // lib npm (precisa estar em settings.lib)
+&lt;/script&gt;</code></pre></figure>
+        <ul><li>CSS: classes sem uso na página são removidas do build.</li></ul>
+        <h3 id="style"><code>&lt;style&gt;</code></h3>
+        <p>Além de importar um <code>.css</code>, dá para escrever o CSS no próprio arquivo, em um bloco <code>&lt;style&gt;</code> (sem atributos) no template de uma página, layout ou componente:</p>
+        <figure class="codeblock"><figcaption class="codeblock-bar"><span class="codeblock-label">pierrot</span><button class="codeblock-copy" type="button">${i18n.ui.copy}</button></figcaption><pre class="codeblock-pre"><code>&lt;input class=&quot;campo&quot; placeholder=&quot;&#36;{placeholder}&quot;&gt;
+
+&lt;style&gt;
+    .campo { background-color: black; }
+&lt;/style&gt;</code></pre></figure>
+        <ul><li>Vale como um <code>import &quot;./arquivo.css&quot;</code>: é global (não fica restrito ao componente), entra no mesmo bundle e passa pela mesma purga e minificação.</li><li>Pode haver vários blocos <code>&lt;style&gt;</code> no mesmo arquivo.</li><li><code>&#64;import &quot;./outro.css&quot;;</code> (ou <code>&#64;import url(&quot;./outro.css&quot;);</code>) dentro do <code>&lt;style&gt;</code> junta o arquivo ao bundle, como um <code>import &quot;./outro.css&quot;</code> no <code>&lt;script&gt;</code>. O caminho é relativo ao <code>.pierrot</code>; se o arquivo não existe, o build dá erro. <code>&#64;import</code> de URL (<code>https://...</code>) continua virando um <code>&lt;link&gt;</code>. <code>&#64;import</code> com condição (<code>&#64;import &quot;x.css&quot; screen;</code>) não é resolvido.</li><li>Dentro do <code>&lt;style&gt;</code> só vale CSS. <code>&#36;{}</code> e <code>&#64;diretivas</code> não são interpretados ali.</li><li><code>&lt;style media=&quot;print&quot;&gt;</code> e outros atributos dão erro de build.</li><li>Libs npm: instale com <code>pierrot get nome</code>. O projeto só pode importar o que está em <code>settings.lib</code>.</li></ul>
+        <h2 id="restrições-de-segurança">Restrições de segurança</h2>
+        <p>O build gera uma CSP (<code>Content-Security-Policy</code>) sob medida por página, começando em <code>default-src &#x27;none&#x27;</code>. Por isso:</p>
+        <ul><li><code>&#36;{}</code> é sempre texto; nunca vira HTML.</li><li>Atributos <code>on*</code> (<code>onclick</code>...) e <code>srcdoc</code> dão erro.</li><li>URLs em <code>href</code>, <code>src</code>, <code>action</code> etc. só aceitam <code>http</code>, <code>https</code>, <code>mailto</code>, <code>tel</code> e caminhos relativos.</li><li>Sem <code>eval</code> e sem <code>innerHTML</code> gerados pelo framework.</li><li>Estilo inline com <code>style=&quot;&#36;{x}&quot;</code> é só escapado, não validado.</li></ul>
+        <h2 id="settingsjson"><code>settings.json</code></h2>
+        <p>O pierrot também lê <code>settings.yaml</code>, <code>settings.yml</code> e <code>settings.xml</code> no lugar do <code>.json</code>, com os mesmos campos.</p>
+        <figure class="codeblock"><figcaption class="codeblock-bar"><span class="codeblock-label">json</span><button class="codeblock-copy" type="button">${i18n.ui.copy}</button></figcaption><pre class="codeblock-pre"><code>{
+  &quot;dev&quot;: { &quot;entry&quot;: &quot;./src/main.pierrot&quot;, &quot;port&quot;: &quot;3000&quot; },
+  &quot;prd&quot;: { &quot;build&quot;: &quot;./build&quot;, &quot;minify&quot;: true },
+  &quot;lib&quot;: []
+}</code></pre></figure>
+        <h3 id="dev"><code>dev</code></h3>
+        <div class="doc-table"><table><thead><tr><th>Campo</th><th>O que faz</th></tr></thead><tbody><tr><td><code>entry</code></td><td>Arquivo de layout (padrão <code>./src/main.pierrot</code>).</td></tr><tr><td><code>host</code></td><td>Endereço onde o servidor de desenvolvimento escuta.</td></tr><tr><td><code>port</code></td><td>Porta (padrão <code>3000</code>). Se estiver ocupada, tenta as próximas 20.</td></tr><tr><td><code>strictPort</code></td><td>Se <code>true</code>, falha em vez de procurar outra porta.</td></tr><tr><td><code>open</code></td><td>Se <code>true</code>, abre o navegador ao iniciar.</td></tr><tr><td><code>dotenv</code></td><td>Caminho do <code>.env</code> usado por <a href="#getdotenvnome"><code>get.Dotenv</code></a>.</td></tr></tbody></table></div>
+        <h3 id="prd"><code>prd</code></h3>
+        <div class="doc-table"><table><thead><tr><th>Campo</th><th>O que faz</th></tr></thead><tbody><tr><td><code>build</code></td><td>Pasta de saída (padrão <code>./build</code>; precisa ficar dentro do projeto).</td></tr><tr><td><code>minify</code></td><td>Minifica HTML, CSS e JS. Liga também a remoção de tags opcionais e o renomeio de classes/ids.</td></tr><tr><td><code>inlineLimit</code></td><td>Tamanho em bytes até o qual CSS/JS vão inline na página (padrão 1024). Maiores viram arquivos em <code>_pierrot/</code>.</td></tr><tr><td><code>compress</code></td><td>Gera também <code>.gz</code> e <code>.br</code> (brotli 11) de cada arquivo de texto.</td></tr><tr><td><code>selfHostFonts</code></td><td>Baixa as fontes do Google no build e hospeda junto do site (padrão ligado).</td></tr><tr><td><code>fontSubset</code></td><td><code>auto</code>, <code>text</code> ou <code>latin</code>: quais caracteres da fonte são incluídos.</td></tr><tr><td><code>mangleNames</code></td><td>Encurta nomes de classes e ids (padrão ligado, só com <code>minify</code>). Use <code>false</code> se testes ou scripts externos usam <code>.classe</code>/<code>#id</code>.</td></tr><tr><td><code>csp</code></td><td><code>&quot;meta&quot;</code> (padrão, política dentro do HTML) ou <code>&quot;headers&quot;</code> (gera o arquivo <code>_headers</code>; só vale em hospedagem que o lê).</td></tr><tr><td><code>domain</code></td><td>URL do site, só o domínio (<code>&quot;https://murkio.com&quot;</code>). Liga a geração do <code>sitemap.xml</code> (na raiz do build; veja <a href="#setsitemapcaminho"><code>set.Sitemap</code></a>).</td></tr></tbody></table></div>
+        <h3 id="lib"><code>lib</code></h3>
+        <p>Lista de libs npm instaladas, no formato <code>&quot;nome&#64;versão[hash]&quot;</code>. Quem escreve nela é o <code>pierrot get</code>; não edite à mão.</p>
+        <h2 id="comandos">Comandos</h2>
+        <div class="doc-table"><table><thead><tr><th>Comando</th><th>O que faz</th></tr></thead><tbody><tr><td><code>pierrot init &lt;nome&gt;</code></td><td>Cria um projeto novo, com um <code>.gitignore</code> que já exclui <code>build/</code>, <code>.env</code> e chaves (<code>*.pem</code>, <code>*.key</code>).</td></tr><tr><td><code>pierrot dev</code></td><td>Servidor de desenvolvimento: recompila ao salvar, troca só o CSS quando só ele mudou e mostra erros de compilação na página.</td></tr><tr><td><code>pierrot build</code></td><td>Gera <code>./build</code>, só arquivos estáticos.</td></tr><tr><td><code>pierrot dev &lt;arquivo.pierrot&gt;</code> / <code>pierrot build &lt;arquivo.pierrot&gt;</code></td><td>Arquivo único: um <code>.pierrot</code> com qualquer nome vira o site inteiro (rota <code>/</code>), sem <code>main.pierrot</code>, pastas nem <code>settings.json</code>, como um HTML. O <code>build</code> grava em <code>build/</code> ao lado do arquivo. Imports relativos funcionam; <code>set.Title</code> e as outras <code>set.*</code> podem ficar no próprio arquivo. Sem rotas, <code>settings.json</code> e i18n.</td></tr><tr><td><code>pierrot get &lt;pacote[&#64;versão]&gt;</code></td><td>Instala uma lib npm e anota em <code>settings.lib</code>. Sem argumentos, reinstala o que está em <code>settings.lib</code>.</td></tr><tr><td><code>pierrot download</code></td><td>Instala exatamente o que está em <code>settings.lib</code>, conferindo os hashes.</td></tr><tr><td><code>pierrot test [caminho]</code></td><td>Roda os <code>*_test.pierrot</code> num navegador sem janela. Veja <a href="/doc/testes">testes</a>.</td></tr><tr><td><code>pierrot tauri init | dev | build</code></td><td>App desktop com Tauri: <code>init</code> cria o <code>src-tauri/</code>, <code>dev</code> abre a janela com hot reload, <code>build</code> gera o instalador. Veja <a href="/doc/tauri">tauri</a>.</td></tr><tr><td><code>pierrot check [caminho]</code></td><td>Aponta erros de estrutura e de sintaxe do <code>&lt;script&gt;</code> (como um <code>;</code> que falta) com a linha e a coluna do arquivo, sem compilar o projeto. A extensão do VS Code usa esse comando para sublinhar os erros enquanto você digita (precisa de <code>pierrot</code> no PATH ou em <code>pierrot.path</code>).</td></tr></tbody></table></div>
+    </article>
+</div>

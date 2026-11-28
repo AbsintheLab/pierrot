@@ -55,9 +55,13 @@ func Analyze(p *entities.Project) []entities.Diag {
 	}
 	sort.Strings(paths)
 
+	global := rustLocals(p)
+	imports := resolveAllImports(p)
 	for _, path := range paths {
 		code := p.Files[path]
 		diags = append(diags, analyzeMeta(code)...)
+		ft, td := analyzeTypes(p, path, code, global, imports[path])
+		diags = append(diags, td...)
 		if n := len(reDotenvAny.FindAllString(code.Script, -1)); n != len(reDotenvStrict.FindAllString(code.Script, -1)) {
 			diags = append(diags, entities.Diag{Pos: entities.Pos{File: path, Line: 1, Col: 1}, Msg: `get.Dotenv só aceita uma string literal entre aspas duplas: get.Dotenv("NOME")`})
 		}
@@ -81,6 +85,7 @@ func Analyze(p *entities.Project) []entities.Diag {
 				}
 			}
 			for _, x := range exprs {
+				diags = append(diags, analyzeExprTypes(ft, n.Pos, x)...)
 				for _, bad := range unknownAPI(x) {
 					diags = append(diags, entities.Diag{Pos: n.Pos, Msg: bad + " não existe (get: Path, Param, Status, Dotenv; client: Redirect; time: Sleep; tauri: Invoke)"})
 				}
@@ -89,6 +94,7 @@ func Analyze(p *entities.Project) []entities.Diag {
 			switch n.Kind {
 			case entities.NodeComponent:
 				diags = append(diags, analyzeComponent(p, code, n)...)
+				diags = append(diags, analyzeProps(p, code, n, ft, imports)...)
 			case entities.NodeElement:
 				diags = append(diags, analyzeElement(n)...)
 			}

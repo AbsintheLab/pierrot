@@ -14,6 +14,8 @@ type Project struct {
 	Files    map[string]*CodeInput
 	Pages    []Page
 	I18n     *I18n
+	// Rust é o que o pierrot leu do src-tauri/src (nil se a pasta não existe).
+	Rust *RustIndex
 }
 
 type BuildResult struct {

@@ -23,6 +23,7 @@ import (
 var runtimeJS string
 
 type builder struct {
+	rust   map[string]*entities.RustCmd // funções Rust importadas (nome local → comando)
 	libSet *libSet
 	p      *entities.Project
 	minify bool
@@ -41,7 +42,7 @@ type builder struct {
 type routePolicy struct{ route, policy string }
 
 func Build(p *entities.Project) (*entities.BuildResult, []entities.Diag) {
-	b := &builder{p: p, minify: p.Settings.GetPrd().GetMinify(), emitted: map[string]bool{}, warned: map[string]bool{}}
+	b := &builder{p: p, rust: rustLocals(p), minify: p.Settings.GetPrd().GetMinify(), emitted: map[string]bool{}, warned: map[string]bool{}}
 	layout := p.Files[p.Entry]
 	if layout == nil {
 		return &b.res, nil
@@ -252,6 +253,7 @@ type scriptBlock struct {
 }
 
 type pageCtx struct {
+	ipc    bool // a página chama funções Rust (precisa do IPC do Tauri na CSP)
 	lang   string
 	b      *builder
 	layout *entities.CodeInput
@@ -372,7 +374,7 @@ func (b *builder) page(layout *entities.CodeInput, pg entities.Page) {
 	connect, imgJS, tauri := false, false, false
 	if js != "" {
 		connect, imgJS = jsCaps(code)
-		tauri = reTauriJS.MatchString(code)
+		tauri = reTauriJS.MatchString(code) || pc.ipc
 	}
 	var linkTags strings.Builder
 	for _, l := range links {
@@ -792,6 +794,12 @@ var reEmptyIIFE = regexp.MustCompile(`^\s*\(\(\)\s*=>\s*\{\s*\}\)\(\);?\s*$`)
 func (b *builder) bundleJS(pg entities.Page, slug string, pc *pageCtx, em *emitter, code, bindings string) string {
 	used := map[string]bool{}
 	i18nOn := b.p.I18n != nil
+	if len(b.rust) > 0 {
+		dev := b.p.Settings.GetPrd().Dev
+		code = rewriteRustCalls(code, b.rust, used, dev)
+		bindings = rewriteRustCalls(bindings, b.rust, used, dev)
+		pc.ipc = used["tInvoke as $ti"] || used["tGuard as $tg"]
+	}
 	code = rewriteAPIsLang(code, used, i18nOn)
 	bindings = rewriteAPIsLang(bindings, used, i18nOn)
 
@@ -801,7 +809,7 @@ func (b *builder) bundleJS(pg entities.Page, slug string, pc *pageCtx, em *emitt
 	}
 
 	lean := em.leanJS()
-	useLean := lean != "" && !used["tSleep as $ts"] && !used["tInvoke as $ti"] && !asyncTop
+	useLean := lean != "" && !used["tSleep as $ts"] && !used["tInvoke as $ti"] && !used["tGuard as $tg"] && !asyncTop
 	if useLean {
 		bindings = rewriteAPIsLang(lean, used, i18nOn)
 		if used["sleep as $sl"] {

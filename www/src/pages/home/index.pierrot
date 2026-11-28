@@ -1,8 +1,27 @@
 <script>
     import "./styles.css";
+    import { CodeBlock } from "../../components/codeblock.pierrot";
+
+    set.Title("Pierrot");
+    set.Description("Framework web escrito em Go: compila arquivos .pierrot em uma pasta estática mínima.");
+
+    const cmd = "pierrot init meu-site\ncd meu-site\npierrot dev";
 </script>
 
 <main class="home">
+    <p class="home-badge">${i18n.home.badge}</p>
     <h1>Pierrot</h1>
-    <p>${i18n.home.text} <a href="/doc">${i18n.home.link}</a>.</p>
+    <p class="home-tagline">${i18n.home.tagline}</p>
+    <div class="home-code">
+        <CodeBlock label="terminal" code={cmd} />
+    </div>
+    <p class="home-cta">
+        <a class="home-btn home-btn-main" href="/doc">${i18n.home.start}</a>
+        <a class="home-btn" href="https://github.com/ViitoJooj/pierrot" target="_blank" rel="noopener noreferrer">${i18n.home.github}</a>
+    </p>
+    <ul class="home-features">
+        <li><h2>${i18n.home.f1t}</h2><p>${i18n.home.f1d}</p></li>
+        <li><h2>${i18n.home.f2t}</h2><p>${i18n.home.f2d}</p></li>
+        <li><h2>${i18n.home.f3t}</h2><p>${i18n.home.f3d}</p></li>
+    </ul>
 </main>

@@ -6,9 +6,13 @@ import (
 	"github.com/spf13/cobra"
 )
 
+// Version é a versão do CLI (pierrot --version).
+const Version = "0.0.1"
+
 var rootCmd = &cobra.Command{
-	Use:   "pierrot",
-	Short: "A high-performance and lightweight web framework CLI",
+	Use:     "pierrot",
+	Version: Version,
+	Short:   "A high-performance and lightweight web framework CLI",
 	Long: `Pierrot is a modern, lightweight web framework designed for maximum performance, 
 perfect SEO, and lightning-fast builds with minimal resource consumption. 
 
@@ -24,8 +28,4 @@ func Execute() {
 
 func AddCommand(cmd *cobra.Command) {
 	rootCmd.AddCommand(cmd)
-}
-
-func init() {
-	rootCmd.Flags().BoolP("toggle", "t", false, "Help message for toggle")
 }

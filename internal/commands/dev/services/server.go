@@ -207,6 +207,7 @@ func (d *devServer) devSettings() *entities.Settings {
 	s.Prd.InlineLimit = -1
 	s.Prd.Compress = false
 	s.Prd.CSP = "meta"
+	s.Prd.Dev = true
 	// Em dev a API vai pelo dev.proxy (mesma origem): as origens de produção não entram na CSP.
 	s.Prd.ConnectSrc = nil
 	return &s

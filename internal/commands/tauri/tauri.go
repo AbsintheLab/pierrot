@@ -13,9 +13,11 @@ var tauriCmd = &cobra.Command{
 
 func init() {
 	tauriCmd.AddCommand(
-		&cobra.Command{Use: "init", Short: "Cria o src-tauri/ no projeto", Args: cobra.NoArgs, Run: usecase.ExecInit},
-		&cobra.Command{Use: "dev [-- args do tauri]", Short: "Abre a janela com hot reload (pierrot dev + cargo tauri dev)", Run: usecase.Run("dev")},
-		&cobra.Command{Use: "build [-- args do tauri]", Short: "Gera o instalador (pierrot build + cargo tauri build)", Run: usecase.Run("build")},
+		&cobra.Command{Use: "init", Short: "Cria o src-tauri/src/main.rs (o resto é gerado no cache)", Args: cobra.NoArgs, Run: usecase.ExecInit},
+		&cobra.Command{Use: "dev [-- args do tauri]", Short: "Abre a janela com hot reload (serve o site e roda cargo tauri dev)", Run: usecase.ExecDev},
+		&cobra.Command{Use: "types", Short: "Escreve em JSON as declarações TypeScript dos comandos Rust (usado pela extensão do VS Code)", Args: cobra.NoArgs, Run: usecase.ExecTypes},
+		&cobra.Command{Use: "build [-- args do tauri]", Short: "Gera o instalador (build --tauri e cargo tauri build)", Run: usecase.ExecBuild},
 	)
+	tauriCmd.PersistentFlags().BoolP("verbose", "v", false, "mostra a saída completa do cargo tauri, sem limpar")
 	commands.AddCommand(tauriCmd)
 }
