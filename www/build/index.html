@@ -1,0 +1,207 @@
+<!doctype html><meta charset=UTF-8><meta name=viewport content="width=device-width,initial-scale=1"><meta http-equiv=Content-Security-Policy content="default-src 'none';base-uri 'none';script-src 'self';style-src 'self';img-src 'self' data:;font-src 'self';connect-src 'self'"><title>Pierrot - the web framework that ships almost nothing</title><meta name=description content="Pierrot compiles .pierrot files into static sites: plain HTML and CSS, and JavaScript only where a page has state."><link rel=icon href=/assets/logo.svg><link rel=stylesheet href=/_pierrot/f4238ee1.css><header class=topbar><a class=brand href=/><svg class=hat viewBox="0 0 32 32" aria-hidden=true><path class=hat-coral d="M8 25C9 19 10.6 13.2 9 11C7.2 8.7 4.4 9.4 2.4 13.4L1 12.8C2.6 6.8 6 3.4 10.2 3.4C13.2 3.4 15 5.8 16 9C17.4 3.6 20.4 0 24.4 0C28.2 0 31.2 3.6 31.8 9.8L30 10.6C28.6 6.8 26.6 5 24.6 5.6C22 6.4 21.8 10.8 22.8 15C23.8 19 24.6 22 25 25Z"></path> <path class=hat-wine d="M7 26.2L8 23.8L12 23.8L14 22.4L15.5 19.8L17 22.4L19.4 23.6L22 22.6L24.6 23.8L25.6 26.2Z"></path> <path class=hat-gold d="M5.6 25.8L12 25.8L13.8 24.4L15.5 21.9L17.2 24.4L19 25.8L26 25.8L26 32L5.6 32Z"></path> <circle class=hat-wine cx=8.8 cy=29.2 r=1.35></circle> <circle class=hat-wine cx=13.5 cy=29.2 r=1.15></circle> <circle class=hat-wine cx=18 cy=29.2 r=1.15></circle> <circle class=hat-wine cx=23 cy=29.2 r=1.35></circle> <circle class=hat-gold cx=1.7 cy=14.4 r=1.7></circle> <circle class=hat-gold cx=30.6 cy=11.4 r=1.4></circle></svg>  <span>Pierrot</span> <small>v0.0.1</small></a><nav class=topnav aria-label=Main><a href=/docs>Docs</a> <a class=topnav-wide href=/docs/tutorial>Tutorial</a> <a class=topnav-wide href=/docs/reference>Reference</a> <a class=topnav-wide href=https://github.com/AbsintheLab/pierrot target=_blank rel="noopener noreferrer">GitHub</a></nav> <button id=0 class=search-trigger type=button><svg viewBox="0 0 24 24" aria-hidden=true><circle cx=11 cy=11 r=6.5 fill=none stroke=currentColor stroke-width=2></circle> <path d="M16 16l4.5 4.5" stroke=currentColor stroke-width=2 stroke-linecap=round></path></svg> <span>Search</span> <kbd>Ctrl K</kbd></button> <dialog class=search aria-label="Search the documentation"><div class=search-head><input id=1 placeholder="Search the docs" autocomplete=off> <button id=2 class=search-close type=button>Esc</button></div><p id=3 class=search-message><ul id=4 class=search-results></ul></dialog> </header> <main class=home><section class=poster><pre class="ascii backdrop" aria-hidden=true>   /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\ 
+  /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \
+ /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    
+/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/     
+\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\     
+ \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    
+  \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /
+   \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/ 
+   /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\ 
+  /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \
+ /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    
+/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/     
+\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\     
+ \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    
+  \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /
+   \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/ 
+   /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\ 
+  /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \
+ /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    
+/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/     
+\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\     
+ \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    
+  \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /
+   \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/ 
+   /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\ 
+  /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \
+ /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    
+/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/     
+\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\     
+ \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    
+  \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /
+   \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/ 
+   /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\ 
+  /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \
+ /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    
+/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/     
+\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\     
+ \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    
+  \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /
+   \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/ 
+   /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\ 
+  /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \
+ /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    
+/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/     
+\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\     
+ \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    
+  \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /
+   \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/ 
+   /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\ 
+  /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \
+ /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    
+/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/     
+\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\     
+ \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    
+  \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /
+   \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/ 
+   /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\ 
+  /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \
+ /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    
+/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/     
+\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\      /\     
+ \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    /  \    
+  \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /    \  /
+   \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/      \/ </pre><div class=lights aria-hidden=true></div><div class=poster-stage><pre class="ascii curtain curtain-left" aria-hidden=true>(|)(|)(|)(|
+(|)(|)(|)(|
+(|)(|)(|)(|
+(|)(|)(|)(
+(|)(|)(|)
+(|)(|)(|
+(|)(|)(
+(|)(|)
+(|)(|
+=====
+=====
+(|)(|)
+(|)(|)(
+(|)(|)(|
+(|)(|)(|)
+(|)(|)(|)(
+(|)(|)(|)(|
+(|)(|)(|)(|
+(|)(|)(|)(|
+(|)(|)(|)(|
+(|)(|)(|)(|
+(|)(|)(|)(|
+(|)(|)(|)(|
+(|)(|)(|)(|
+(|)(|)(|)(|
+(|)(|)(|)(|
+(|)(|)(|)(|
+(|)(|)(|)(|
+(|)(|)(|)(|
+(|)(|)(|)(|
+(|)(|)(|)(|
+(|)(|)(|)(|
+(|)(|)(|)(|
+(|)(|)(|)(|
+(|)(|)(|)(|
+(|)(|)(|)(|
+(|)(|)(|)(|
+(|)(|)(|)(|
+(|)(|)(|)(|
+(|)(|)(|)(|
+(|)(|)(|)(|
+(|)(|)(|)(|
+(|)(|)(|)(|
+(|)(|)(|)(|
+(|)(|)(|)(|
+(|)(|)(|)(|
+(|)(|)(|)(|
+(|)(|)(|)(|
+(|)(|)(|)(
+(|)(|)(|)(|</pre><pre class="ascii curtain curtain-right" aria-hidden=true>)|()|()|()|
+)|()|()|()|
+)|()|()|()|
+ )|()|()|()
+  )|()|()|(
+   )|()|()|
+    )|()|()
+     )|()|(
+      )|()|
+      =====
+      =====
+     )|()|(
+    )|()|()
+   )|()|()|
+  )|()|()|(
+ )|()|()|()
+)|()|()|()|
+)|()|()|()|
+)|()|()|()|
+)|()|()|()|
+)|()|()|()|
+)|()|()|()|
+)|()|()|()|
+)|()|()|()|
+)|()|()|()|
+)|()|()|()|
+)|()|()|()|
+)|()|()|()|
+)|()|()|()|
+)|()|()|()|
+)|()|()|()|
+)|()|()|()|
+)|()|()|()|
+)|()|()|()|
+)|()|()|()|
+)|()|()|()|
+)|()|()|()|
+)|()|()|()|
+)|()|()|()|
+)|()|()|()|
+)|()|()|()|
+)|()|()|()|
+)|()|()|()|
+)|()|()|()|
+)|()|()|()|
+)|()|()|()|
+)|()|()|()|
+)|()|()|()|
+ )|()|()|()
+)|()|()|()|</pre> <span class="star s1" aria-hidden=true>✦</span> <span class="star s2" aria-hidden=true>+</span> <span class="star s3" aria-hidden=true>✧</span> <span class="star s4" aria-hidden=true>*</span> <span class="star s5" aria-hidden=true>✦</span> <span class="star s6" aria-hidden=true>+</span> <span class="star s7" aria-hidden=true>✧</span> <span class="star s8" aria-hidden=true>*</span><div class=poster-body><pre class="ascii tent" aria-hidden=true>                              <span class=tn-p>|</span><span class=tn-f>></span>
+                              <span class=tn-p>|</span>
+                           <span class=tn-e>/</span><span class=tn-b>██</span><span class=tn-a>██</span><span class=tn-b>█</span><span class=tn-e>\</span>
+                   <span class=tn-e>/</span><span class=tn-a>██</span><span class=tn-b>██</span><span class=tn-a>███</span><span class=tn-b>██</span><span class=tn-a>███</span><span class=tn-b>██</span><span class=tn-a>███</span><span class=tn-b>██</span><span class=tn-a>██</span><span class=tn-e>\</span>
+               <span class=tn-e>/</span><span class=tn-a>███</span><span class=tn-b>███</span><span class=tn-a>███</span><span class=tn-b>████</span><span class=tn-a>███</span><span class=tn-b>███</span><span class=tn-a>████</span><span class=tn-b>███</span><span class=tn-a>███</span><span class=tn-e>\</span>
+           <span class=tn-e>/</span><span class=tn-a>████</span><span class=tn-b>████</span><span class=tn-a>████</span><span class=tn-b>████</span><span class=tn-a>█████</span><span class=tn-b>████</span><span class=tn-a>████</span><span class=tn-b>████</span><span class=tn-a>████</span><span class=tn-e>\</span>
+        <span class=tn-e>/</span><span class=tn-a>████</span><span class=tn-b>█████</span><span class=tn-a>█████</span><span class=tn-b>█████</span><span class=tn-a>█████</span><span class=tn-b>█████</span><span class=tn-a>█████</span><span class=tn-b>█████</span><span class=tn-a>████</span><span class=tn-e>\</span>
+      <span class=tn-e>/</span><span class=tn-a>█████</span><span class=tn-b>█████</span><span class=tn-a>█████</span><span class=tn-b>██████</span><span class=tn-a>█████</span><span class=tn-b>█████</span><span class=tn-a>██████</span><span class=tn-b>█████</span><span class=tn-a>█████</span><span class=tn-e>\</span>
+   <span class=tn-e>/</span><span class=tn-a>█████</span><span class=tn-b>██████</span><span class=tn-a>██████</span><span class=tn-b>██████</span><span class=tn-a>██████</span><span class=tn-b>██████</span><span class=tn-a>██████</span><span class=tn-b>██████</span><span class=tn-a>██████</span><span class=tn-e>\</span>
+ <span class=tn-e>/</span><span class=tn-a>██████</span><span class=tn-b>██████</span><span class=tn-a>███████</span><span class=tn-b>██████</span><span class=tn-a>███████</span><span class=tn-b>██████</span><span class=tn-a>███████</span><span class=tn-b>██████</span><span class=tn-a>██████</span><span class=tn-e>\</span>
+ <span class=tn-e>()_)_)_)_)_)_)_)_)_)_)_)_)_)_)_)_)_)_)_)_)_)_)_)_)_)_)_)_)_</span></pre><h1 aria-label=Pierrot><span class=sr>Pierrot</span><pre class="ascii wordmark" aria-hidden=true>██████╗ ██╗███████╗██████╗ ██████╗  ██████╗ ████████╗
+██╔══██╗██║██╔════╝██╔══██╗██╔══██╗██╔═══██╗╚══██╔══╝
+██████╔╝██║█████╗  ██████╔╝██████╔╝██║   ██║   ██║
+██╔═══╝ ██║██╔══╝  ██╔══██╗██╔══██╗██║   ██║   ██║
+██║     ██║███████╗██║  ██║██║  ██║╚██████╔╝   ██║
+╚═╝     ╚═╝╚══════╝╚═╝  ╚═╝╚═╝  ╚═╝ ╚═════╝    ╚═╝</pre></h1><p class=ribbon><span>The web framework that ships almost nothing</span><div class=admit><div class=install><div class=tabs role=group aria-label="Installation method"><button id=5 type=button>curl</button> <button id=6 type=button>PowerShell</button> <button id=7 type=button>Homebrew</button> <button id=8 type=button>Scoop</button> <button id=9 type=button>Nix</button> <button id=10 type=button>From source</button></div><div class=install-col><p class=install-step>Install the CLI<figure class="code install-source"><figcaption><span>terminal</span><button type=button data-copy>Copy</button></figcaption><i id=11 hidden></i><i id=12 hidden></i><i id=13 hidden></i><i id=14 hidden></i><i id=15 hidden></i><i id=16 hidden></i></figure></div><div class=install-col><p class=install-step>Start a site<figure class=code><figcaption><span>terminal</span><button type=button data-copy>Copy</button></figcaption><pre><code>pierrot init my-site
+cd my-site
+pierrot dev</code></pre></figure></div></div></div><p class=poster-links><a class="btn btn-gold" href=/docs/getting-started>Get started</a> <a class="btn btn-ghost" href=/docs/tutorial>Tutorial</a> <a class="btn btn-ghost" href=#program>What it does</a></div></div><div class=lights aria-hidden=true></div></section><section class=without aria-label="What you do not need"><ul class=wrap><li>No Node.js<li class=sep aria-hidden=true>✦<li>No <code>node_modules</code><li class=sep aria-hidden=true>✦<li>No bundler to configure<li class=sep aria-hidden=true>✦<li>No runtime on pages without state</ul></section><section class=chores id=program><div class=wrap><h2>The program for tonight</h2><p class=block-lead>The chores you would normally add one package at a time are part of the build.<div class=row><div><h3>A security policy on every page</h3><p>Each page gets a Content-Security-Policy that allows only what it uses. <code>onclick="..."</code> is a compile error.<p><a href=/docs/settings>Policy settings</a></div><figure class=code><figcaption><span>Content-Security-Policy of a page with a script</span><button type=button data-copy>Copy</button></figcaption><pre><code>default-src 'none';
+base-uri 'none';
+script-src 'self';
+img-src data:</code></pre></figure></div><div class=row><div><h3>Metadata, sitemap and llms.txt</h3><p>Set the title and description in the script. The build writes the tags, <code>robots.txt</code>, <code>llms.txt</code> and a sitemap with one entry per page and language.<p><a href=/docs/reference>set.* reference</a></div><figure class=code><figcaption><span>main.pierrot</span><button type=button data-copy>Copy</button></figcaption><pre><code><span class=t-pierrot>set.Title</span>(<span class=t-string>&quot;Handmade mugs&quot;</span>);
+<span class=t-pierrot>set.Description</span>(<span class=t-string>&quot;Ceramic mugs made in Curitiba&quot;</span>);
+<span class=t-pierrot>set.Robots</span>(<span class=t-string>&quot;./assets/robots.txt&quot;</span>);
+<span class=t-pierrot>set.Llms</span>(<span class=t-string>&quot;./assets/llms.txt&quot;</span>);</code></pre></figure></div><div class=row><div><h3>A missing translation stops the build</h3><p>Each JSON file is a language, and each route is built once for it. Visitors never see an untranslated key.<p><a href=/docs/i18n>Translations guide</a></div><figure class=code><figcaption><span>one folder per language</span><button type=button data-copy>Copy</button></figcaption><pre><code>src/i18n/en.json       /en       /en/about
+src/i18n/pt-br.json    /pt-br    /pt-br/about</code></pre></figure></div><div class=row><div><h3>Browser tests with nothing to set up</h3><p><code>pierrot test</code> drives your pages in headless Chromium. This is the test file of the page you are reading.<p><a href=/docs/testing>Testing guide</a></div><figure class=code><figcaption><span>index_test.pierrot</span><button type=button data-copy>Copy</button></figcaption><pre><code><span class=t-tag>&lt;script</span>&gt;
+    <span class=t-keyword>function</span> showsHowToInstall(target) {
+        target.Goto(<span class=t-string>&quot;/&quot;</span>);
+        expect().toContainText(<span class=t-string>&quot;install.sh&quot;</span>).OnClass(<span class=t-string>&quot;install-source&quot;</span>);
+    }
+
+    <span class=t-keyword>function</span> changesTheInstallMethod(target) {
+        target.Goto(<span class=t-string>&quot;/&quot;</span>);
+        click().OnSelector(<span class=t-string>&quot;.tabs button:last-child&quot;</span>);
+        expect().toContainText(<span class=t-string>&quot;make install-bin&quot;</span>).OnClass(<span class=t-string>&quot;install-source&quot;</span>);
+    }
+<span class=t-tag>&lt;/script</span>&gt;</code></pre></figure></div><div class=row><div><h3>npm libraries, pinned by hash</h3><p>Exact versions and SHA-512 hashes live in the settings file, so a clone builds the same files.<p><a href=/docs/cli>pierrot download</a></div><figure class=code><figcaption><span>settings.json</span><button type=button data-copy>Copy</button></figcaption><pre><code><span class=t-string>&quot;lib&quot;</span>: [
+    <span class=t-string>&quot;chart.js&#64;4.5.0[sha512-...]&quot;</span>,
+    <span class=t-string>&quot;&#64;kurkle/color&#64;0.3.4[sha512-...] indirect&quot;</span>
+]</code></pre></figure></div><div class=row><div><h3>Google Fonts, served by you</h3><p>Fonts imported by your CSS are downloaded at build time, subset and served from your site, so visitors do not request them from Google.<p><a href=/docs/settings>Font settings</a></div><figure class=code><figcaption><span>styles.css</span><button type=button data-copy>Copy</button></figcaption><pre><code><span class=t-comment>/* in your stylesheet */</span>
+<span class=t-keyword>&#64;import</span> url(<span class=t-string>'https:/&#47;fonts.googleapis.com/css2?family=JetBrains+Mono&amp;display=swap'</span>);
+
+<span class=t-comment>/* in the build */</span>
+<span class=t-keyword>&#64;font-face</span> {
+    font-family: <span class=t-string>'JetBrains Mono'</span>;
+    src: url(/assets/fonts/&lt;hash&gt;.woff2);
+}</code></pre></figure></div></div></section><section class=finale><div class=wrap><p class=finale-title>The show starts when you run <code>pierrot init</code><p class=poster-links><a class="btn btn-gold" href=/docs/getting-started>Get started</a> <a class="btn btn-ghost" href=/docs/tutorial>Build a site in the tutorial</a></div></section></main><footer class=footer><div class=footer-inner><p>MIT License · © 2026-present, Pierrot contributors · Built with Pierrot<nav aria-label=Footer><a href=/docs>Docs</a> <a href=/docs/contributing>Developer guide</a> <a href=https://github.com/AbsintheLab/pierrot target=_blank rel="noopener noreferrer">GitHub</a> <a href=/llms.txt>llms.txt</a></nav></div></footer><script defer src=/_pierrot/2b7924e4.js></script>

@@ -1,0 +1,16 @@
+# Pierrot
+
+> A web framework and CLI that compiles .pierrot files into static websites.
+
+## Documentation
+
+- [Introduction](/docs): What Pierrot is, what it handles in the build and what it produces.
+- [Getting started](/docs/getting-started): Install the Pierrot CLI, create a project, run the dev server and build for production.
+- [Tutorial](/docs/tutorial): Build a small site with a layout, components, a dynamic route and two languages.
+- [Translations and llms.txt](/docs/i18n): Generate one static page per language from a folder of JSON files.
+- [Testing](/docs/testing): Test pages in a headless browser with _test.pierrot files.
+- [Deploying](/docs/deploy): Host a Pierrot build: dynamic routes, security headers, compression and sitemap.
+- [API and template](/docs/reference): Every method and template directive that exists only in Pierrot.
+- [Command line](/docs/cli): Every command of the pierrot CLI, with its flags and environment variables.
+- [Settings](/docs/settings): The settings file: formats, every option and its default.
+- [Developer guide](/docs/contributing): Set up the toolchain and work on the Pierrot CLI and compiler.
