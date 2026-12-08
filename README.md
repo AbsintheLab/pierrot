@@ -39,12 +39,12 @@ The result is a folder of static files that any host can serve, with a dev serve
 ### Download
 Curl (``linux``/``mac``):
 ```bash
-curl -fsSL [https://raw.githubusercontent.com/AbsintheLab/pierrot/main/install.sh](https://raw.githubusercontent.com/AbsintheLab/pierrot/main/install.sh) | sh
+curl -fsSL https://raw.githubusercontent.com/AbsintheLab/pierrot/main/install.sh | sh
 ```
 
 Powershell:
 ```bash
-irm [https://raw.githubusercontent.com/AbsintheLab/pierrot/main/install.ps1](https://raw.githubusercontent.com/AbsintheLab/pierrot/main/install.ps1) | iex
+irm https://raw.githubusercontent.com/AbsintheLab/pierrot/main/install.ps1 | iex
 ```
 
 Brew:
