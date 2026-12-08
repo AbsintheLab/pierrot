@@ -166,9 +166,9 @@ function DoesNotLeak(page) {
     expect().toHaveText(/^1280x/).onId("w");
 }
 function Invalid(page) {
-    expect(() => page.Resize(0)).toThrow("largura");
-    expect(() => page.Resize(800, 1.5)).toThrow("altura");
-    expect(() => page.Resize("600")).toThrow("largura");
+    expect(() => page.Resize(0)).toThrow("width");
+    expect(() => page.Resize(800, 1.5)).toThrow("height");
+    expect(() => page.Resize("600")).toThrow("width");
 }
 </script>
 `,
