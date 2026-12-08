@@ -1,0 +1,18 @@
+<idea-plugin>
+    <id>dev.pierrot.intellij</id>
+    <name>Pierrot</name>
+    <vendor>AbsintheLab</vendor>
+    <description><![CDATA[
+        Autocomplete for Pierrot .pierrot files and *_test.pierrot files:
+        set/get/client/time members, template directives, events, components,
+        and the test API (expect, selectors, matchers).
+    ]]></description>
+    <depends>com.intellij.modules.platform</depends>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <fileType name="Pierrot" implementationClass="dev.pierrot.PierrotFileType"
+                  fieldName="INSTANCE" language="Pierrot" extensions="pierrot"/>
+        <completion.contributor language="Pierrot"
+                                implementationClass="dev.pierrot.PierrotCompletionContributor"/>
+    </extensions>
+</idea-plugin>
