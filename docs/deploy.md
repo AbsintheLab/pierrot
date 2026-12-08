@@ -1,54 +1,56 @@
-# Publicar o site
+# Deploying
 
-O resultado de `pierrot build` é uma pasta de arquivos estáticos (`./build`): copie para qualquer hospedagem. Sites sem rota dinâmica não precisam de nenhuma configuração. Com `prd.compress` o build também gera `.gz` e `.br` de cada arquivo de texto, e com `prd.csp: "headers"` gera o arquivo `_headers` (veja o [`settings.json`](./metodos.md#settingsjson)).
+A Pierrot site is a folder of static files. Build it and upload the folder.
 
-## Rotas dinâmicas
-
-Uma pasta `src/pages/post/[id]/` vira a rota `/post/:id`; o valor é lido com `get.Param("id")`.
-
-Como o build é estático, `/post/42` não existe como arquivo. Quem resolve é o `404.html`: ele reconhece a rota, manda para `post/[id]/` e a URL original é restaurada antes de `get.Param` ler. Esse trecho só entra no `404.html` quando o projeto tem rota dinâmica.
-
-Para isso funcionar, o servidor precisa entregar o `404.html` quando a URL não existe:
-
-- **GitHub Pages, Cloudflare Pages, Vercel, Netlify:** já fazem isso sozinhos. Não precisa configurar nada.
-- **nginx:** precisa de uma regra (receitas abaixo).
-- **Caddy e outros servidores:** precisam do equivalente (servir o `404.html` quando o arquivo não existe). O pierrot ainda não gera nem documenta uma receita testada para eles.
-
-### nginx
-
-O `root` aponta para a pasta que o `pierrot build` gerou, que pode ficar em qualquer lugar do disco. O site precisa estar na raiz do domínio, porque os caminhos do build são absolutos (`/_pierrot/...`).
-
-**Receita mínima.** Qualquer URL que não é arquivo cai no `404.html`, e o JS dele leva até a página certa:
-
-```nginx
-server {
-    listen 80;
-    root /var/www/meusite/build;
-    index index.html;
-
-    location / { try_files $uri $uri/ /404.html; }
-}
+```bash
+pierrot build
 ```
 
-O servidor responde HTTP 200 inclusive para URLs que não existem (o "soft 404"). Serve bem para telas de CRUD, onde SEO não importa.
+## What is in the build folder
 
-**Receita completa.** Usa o `nginx.conf` que o build gera, com uma regra para cada rota dinâmica. A rota com id abre direto a página certa, e as URLs que não existem recebem 404 de verdade:
+| Path | Content |
+| --- | --- |
+| `index.html`, `<route>/index.html` | One page per route. |
+| `404.html` | The page set with `set.Fallback`. |
+| `_pierrot/` | CSS and JavaScript too large to go inside the HTML. |
+| `assets/` | A copy of `src/assets/`, plus the downloaded fonts. |
+| `robots.txt`, `llms.txt` | When `set.Robots` and `set.Llms` are used. |
+| `_redirects`, `nginx.conf` | Only for sites with dynamic routes. |
+| `_headers` | Only with `prd.csp: "headers"`. |
+| `.pierrot-manifest` | The list of generated files, so the next build can remove the ones that are gone. |
 
-```nginx
-server {
-    listen 80;
-    root /var/www/meusite/build;
-    index index.html;
+Pages point to their files with paths that start at the root (`/_pierrot/...`, `/assets/...`), so serve the site from the root of a domain or subdomain.
 
-    include /var/www/meusite/build/nginx.conf;     # rotas com [param]
+## Dynamic routes
 
-    location / { try_files $uri $uri/ =404; }
-    error_page 404 /404.html;
-}
+A route such as `src/pages/post/[id]/index.pierrot` is built as `post/[id]/index.html`. The host has to answer `/post/42` with that file. The build covers the common cases:
+
+- **Netlify and Cloudflare Pages** read the generated `_redirects` file.
+- **nginx**: paste the blocks of the generated `nginx.conf` inside your `server { ... }` block. Files that really exist take precedence.
+- **Hosts without rewrite rules**, such as GitHub Pages: a script at the top of `404.html` sends the visitor to the right page and restores the original address.
+
+If `src/assets/` already has a file with one of those names, yours is kept and the generated one is skipped, with a warning.
+
+## Content-Security-Policy
+
+By default (`prd.csp: "meta"`) the policy is inside each page and works on any host. With `"headers"`, it is written to a `_headers` file, which Netlify and Cloudflare Pages read. On other hosts those pages have no policy.
+
+When the site calls an API on another domain, list the origin in `prd.connectSrc`:
+
+```json
+"prd": { "connectSrc": ["https://api.example.com"] }
 ```
 
-O `nginx.conf` é gerado de novo a cada `pierrot build`. Use o `include` com o caminho do arquivo, sem copiar o conteúdo, e dê `nginx -s reload` depois de cada deploy. Para chamar uma API no mesmo domínio, acrescente um `location /api/ { proxy_pass ...; }` antes dos outros.
+## Precompressed files
 
-Para Netlify e Cloudflare Pages o build também gera o `_redirects` (automático). Arquivos e pastas que existem de verdade (`/post/new/`) têm prioridade sobre a rota dinâmica.
+With `prd.compress: true`, the build adds `.gz` and `.br` copies of text files larger than 256 bytes, when the copy is smaller. On nginx, turn on `gzip_static` (and `brotli_static`, if the module is installed) to serve them.
 
-Limitações: o conteúdo que depende de `get.Param` só aparece depois que o JS roda. Sem as regras acima, a hospedagem responde HTTP 404 nesses acessos, mesmo que o visitante veja a página normalmente. No GitHub Pages, publique com GitHub Actions ou inclua um arquivo `.nojekyll`, senão a pasta `_pierrot/` é ignorada. Os caminhos do build são absolutos (`/_pierrot/...`), então o site precisa estar na raiz do domínio (domínio próprio ou `usuario.github.io`).
+## Sitemap
+
+Set the public origin of the site and the build generates the sitemap:
+
+```json
+"prd": { "domain": "https://example.com" }
+```
+
+The value is an origin only, without a path. See [Settings](settings.md).

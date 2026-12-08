@@ -1,145 +1,102 @@
-# Comandos do `pierrot`
+# Command line
 
-```sh
-pierrot --version     # pierrot version 0.0.1
-pierrot --help
-pierrot <comando> --help
+Running `pierrot` with no command prints the version, whether a newer one exists, where Pierrot keeps its files, and the list of commands.
+
+| Command | What it does |
+| --- | --- |
+| `pierrot init <name>` | Creates a new project. |
+| `pierrot dev [file.pierrot]` | Starts the development server. |
+| `pierrot build [file.pierrot]` | Compiles the site into static files. |
+| `pierrot test [path...]` | Runs the browser tests. |
+| `pierrot download [link...]` | Installs or adds npm libraries. |
+| `pierrot cache clean` | Deletes what can be rebuilt from the cache. |
+| `pierrot --version` | Prints the version. |
+
+## `pierrot init <name>`
+
+Creates the folder `<name>` with a minimal project: `settings.json`, `.gitignore`, `src/main.pierrot` (the layout), the home and 404 pages, and `src/assets/robots.txt`. It never overwrites: if any of those files already exists, it stops without writing anything.
+
+```bash
+pierrot init my-site
+pierrot init .      # uses the current folder, and its name as the title
 ```
 
-| Comando | O que faz |
-|---|---|
-| [`init`](#pierrot-init-nome) | Cria um projeto novo |
-| [`dev`](#pierrot-dev-arquivopierrot) | Servidor de desenvolvimento com recarga |
-| [`build`](#pierrot-build-arquivopierrot) | Gera a pasta estática |
-| [`check`](#pierrot-check-caminho) | Aponta erros de sintaxe, sem compilar |
-| [`test`](#pierrot-test-caminho) | Roda os `*_test.pierrot` |
-| [`get`](#pierrot-get-pacoteversão) | Instala libs npm |
-| [`download`](#pierrot-download) | Instala o que está em `settings.lib` |
-| [`tauri`](#pierrot-tauri) | App desktop com Tauri |
+## `pierrot dev [file.pierrot]`
 
-Todos os comandos que dependem de projeto procuram o `settings.json` na pasta onde você roda o comando. Todos saem com código `0` quando dão certo e `1` quando falham (erro de compilação, teste que falhou, rede, argumento inválido).
+Starts the development server. Without arguments it serves the whole project. With a `.pierrot` file, it serves only that file.
 
----
+| Flag | Effect |
+| --- | --- |
+| `--no-open` | Do not open the browser (overrides `dev.open`). |
+| `--strict-port` | Fail if the port is in use, instead of trying the next ones. |
 
-## `pierrot init <nome>`
-
-Cria a pasta `<nome>` com um projeto mínimo: `settings.json`, `.gitignore` (já exclui `build/`, `.env` e chaves), `src/main.pierrot` (layout), uma página `home`, uma página `errors` (404) e `src/assets/robots.txt`.
-
-```sh
-pierrot init meu-site
-cd meu-site
+```bash
+pierrot dev
+pierrot dev --no-open --strict-port
+pierrot dev src/pages/login/index.pierrot
 ```
 
-O `init` nunca sobrescreve: se algum dos arquivos já existe, ele para com um erro sem gravar nada. `pierrot init .` usa a pasta atual e o nome dela como título.
+Host, port, proxy and the other `dev` options are read from [settings.json](settings.md).
 
----
+## `pierrot build [file.pierrot]`
 
-## `pierrot dev [arquivo.pierrot]`
+Compiles the project into static files in `prd.build`, `./build` by default. With a `.pierrot` file, it compiles only that file. The command lists every file it wrote, with raw and gzip sizes, followed by the warnings.
 
-Servidor de desenvolvimento (porta `3000` por padrão). Recompila ao salvar, recarrega a página, troca só o CSS quando só ele mudou e mostra os erros de compilação por cima da página.
-
-| Opção | Faz |
-|---|---|
-| `--no-open` | Não abre o navegador. |
-| `--strict-port` | Falha se a porta estiver ocupada, em vez de usar a próxima (até 20 portas). |
-
-Com um arquivo, roda só ele como site de uma página (veja [arquivo único](#arquivo-único)). As portas e o host vêm do [`settings.json`](./metodos.md#settingsjson) (`dev.port`, `dev.host`, `dev.open`).
-
----
-
-## `pierrot build [arquivo.pierrot]`
-
-Gera `./build` (ou `prd.build`), só arquivos estáticos, e mostra o tamanho de cada um.
-
-| Opção | Faz |
-|---|---|
-| `--tauri` | Build para app desktop: sem `404.html`, sitemap, regras de hospedagem nem `.gz`/`.br`. Veja [Tauri](./tauri.md). |
-
-O build baixa as fontes do Google uma vez e as guarda em `~/pierrot/cache/fonts` (`prd.selfHostFonts`). Para publicar, veja [Publicar o site](./deploy.md).
-
-### Arquivo único
-
-`pierrot dev pagina.pierrot` e `pierrot build pagina.pierrot` tratam um `.pierrot` com qualquer nome como o site inteiro (rota `/`), sem `main.pierrot`, pastas nem `settings.json`. O `build` grava em `build/` ao lado do arquivo. Sem rotas e sem i18n.
-
----
-
-## `pierrot check [caminho...]`
-
-Aponta erros de estrutura e de sintaxe do `<script>` com a linha e a coluna **do seu arquivo**, sem compilar o projeto.
-
-```sh
-pierrot check                           # todos os .pierrot do projeto
-pierrot check src/pages/home            # uma pasta ou um arquivo
-pierrot check --json                    # saída em JSON
-pierrot check --stdin --json a.pierrot  # lê o conteúdo da entrada padrão
+```bash
+pierrot build
+pierrot build src/pages/home/index.pierrot
 ```
 
-Sai com `1` quando há erros (com `--stdin` sempre sai com `0`: o erro vai no JSON). É o comando que a extensão do VS Code usa para sublinhar erros enquanto você digita.
+## `pierrot test [path...]`
 
----
+Runs the tests in `<name>_test.pierrot` files in a headless Chromium browser. Each test file checks the file with the same name next to it: `index_test.pierrot` checks `index.pierrot`. The command exits with code 1 when a test fails.
 
-## `pierrot test [caminho...]`
-
-Roda os arquivos `*_test.pierrot` num Chromium sem janela. Precisa de Chrome, Chromium, Edge ou Brave instalado.
-
-| Opção | Faz |
-|---|---|
-| `--browser caminho` | Navegador a usar (também: `PIERROT_BROWSER`). |
-| `--headed` | Abre a janela do navegador. |
-| `-t, --filter regex` | Roda só os testes cujo nome casa. |
-| `--wait ms` | Quanto as ações e `expect()` esperam (padrão 5000). |
-| `--timeout ms` | Máximo por teste (padrão 60000). |
-| `--seed n` | Semente dos valores de `Gen()`. |
-| `-u, --update-snapshots` | Regrava os baselines de `toMatchScreenshot`. |
-| `--keep-screenshots` | Guarda a captura e o diff das falhas. |
-
-Tudo sobre como escrever testes está em [Testes](./testes.md).
-
----
-
-## `pierrot get [pacote[@versão]...]`
-
-Instala libs npm **com as dependências** em `~/pierrot/pkg/mod` (nada de `node_modules` no projeto) e anota versão e hash em `settings.lib`.
-
-```sh
-pierrot get chart.js
-pierrot get chart.js@4
-pierrot get                # sem argumentos: reresolve e instala o que está em settings.lib
+```bash
+pierrot test                                       # every test in the project
+pierrot test src/pages/login                       # the tests in a folder
+pierrot test src/pages/login/index_test.pierrot    # a single file
 ```
 
-Depois, `import { Chart } from "chart.js";` no `<script>`. Importar uma lib que não está em `settings.lib` dá erro de build.
+| Flag | Default | Effect |
+| --- | --- | --- |
+| `--wait <ms>` | `5000` | Time that actions and `expect` wait for an element or state. |
+| `--timeout <ms>` | `60000` | Maximum time per test. |
+| `--browser <path>` | | Chromium to use (also `PIERROT_BROWSER`). |
+| `--headed` | off | Show the browser window. |
+| `-t, --filter <regex>` | | Run only the tests whose name matches. |
+| `-u, --update-snapshots` | off | Rewrite the `toMatchScreenshot` baselines. |
+| `--keep-screenshots` | off | Keep captures and diffs of failed screenshot checks in `~/pierrot/cache`. |
+| `--seed <n>` | random | Seed for the values generated by `Gen()`. |
 
----
+How to write the tests is covered in [Testing](metods.md).
 
-## `pierrot download`
+## `pierrot download [link...]`
 
-Instala **exatamente** o que `settings.lib` anota, nas versões e com os hashes de lá, sem resolver nada de novo e sem mexer no `settings.json`. Libs que já estão no cache não usam a rede. Rode depois de clonar o projeto ou trocar de máquina (`get` adiciona e atualiza; `download` reproduz).
+Manages the npm libraries listed in `settings.lib`.
 
----
+```bash
+pierrot download                 # install exactly what settings.lib lists
+pierrot download chart.js        # add a library and its dependencies
+pierrot download chart.js@4
+```
 
-## `pierrot tauri`
+Run the form without arguments after cloning a project or moving to another machine. Libraries already in the cache do not touch the network. Writing the list back is not supported for `settings.xml`.
 
-App desktop com Tauri. Precisa de Rust, `cargo install tauri-cli --version '^2'` e, no Linux, `libwebkit2gtk-4.1-dev`.
+## `pierrot cache clean`
 
-| Subcomando | Faz |
-|---|---|
-| `tauri init` | Cria `src-tauri/src/main.rs` (em pasta vazia, cria o projeto Pierrot também). Não sobrescreve. |
-| `tauri dev` | Serve o site e abre a janela com hot reload. |
-| `tauri build` | Gera o instalador (`build --tauri` + `cargo tauri build`). |
-| `tauri types` | Escreve em JSON as declarações TypeScript dos comandos Rust (usado pela extensão). |
+Deletes what Pierrot can rebuild on its own in `~/pierrot/cache`: downloaded fonts, failed screenshot captures and folders left over from older versions. Screenshot baselines and installed libraries are kept.
 
-`-v, --verbose` mostra a saída completa do `cargo tauri`. Veja [Tauri](./tauri.md).
+```bash
+pierrot cache clean
+```
 
----
+## Environment variables
 
-## Variáveis de ambiente
+| Variable | Default | Effect |
+| --- | --- | --- |
+| `PIERROT_HOME` | `~/pierrot` | Folder for installed libraries (`pkg/mod`) and the cache. |
+| `PIERROT_BROWSER` | | Chromium used by `pierrot test`. |
 
-| Variável | Faz |
-|---|---|
-| `PIERROT_HOME` | Raiz do cache e das libs (padrão `~/pierrot`). |
-| `PIERROT_BROWSER` | Navegador do `pierrot test`. |
-| `CI` | Faz o `toMatchScreenshot` falhar quando não há baseline. |
+## Stopping a command
 
-## Autocompletar do shell
-
-`pierrot completion bash|zsh|fish|powershell` gera o script de autocompletar (veja `pierrot completion --help`).
+The first `Ctrl+C` asks the running command to shut down cleanly. A second `Ctrl+C` stops it immediately. If it is still running three seconds after the first, it exits with code 130.
