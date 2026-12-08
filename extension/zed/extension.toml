@@ -1,0 +1,11 @@
+id = "pierrot"
+name = "Pierrot"
+version = "0.1.0"
+schema_version = 1
+authors = ["AbsintheLab"]
+description = "Autocomplete for Pierrot .pierrot files, test files and settings."
+repository = "https://github.com/AbsintheLab/pierrot"
+
+[language_servers.pierrot-ls]
+name = "Pierrot Language Server"
+language = "Pierrot"

@@ -1,0 +1,59 @@
+<script>
+    let way: string = "shell";
+
+    function useSource(): void { way = "source"; }
+    function useShell(): void { way = "shell"; }
+    function usePowershell(): void { way = "powershell"; }
+    function useBrew(): void { way = "brew"; }
+    function useScoop(): void { way = "scoop"; }
+    function useNix(): void { way = "nix"; }
+</script>
+
+<div class="install">
+    <div class="tabs" role="group" aria-label="Installation method">
+        <button type="button" class="tab ${way == 'shell' ? 'tab-on' : ''}" @click={useShell}>curl</button>
+        <button type="button" class="tab ${way == 'powershell' ? 'tab-on' : ''}" @click={usePowershell}>PowerShell</button>
+        <button type="button" class="tab ${way == 'brew' ? 'tab-on' : ''}" @click={useBrew}>Homebrew</button>
+        <button type="button" class="tab ${way == 'scoop' ? 'tab-on' : ''}" @click={useScoop}>Scoop</button>
+        <button type="button" class="tab ${way == 'nix' ? 'tab-on' : ''}" @click={useNix}>Nix</button>
+        <button type="button" class="tab ${way == 'source' ? 'tab-on' : ''}" @click={useSource}>From source</button>
+    </div>
+
+    <div class="install-col">
+    <p class="install-step">Install the CLI</p>
+    <figure class="code install-source">
+        <figcaption><span>terminal</span><button type="button" data-copy>Copy</button></figcaption>
+        @if way == "source"
+            <pre><code>git clone https://github.com/AbsintheLab/pierrot
+cd pierrot
+make install-bin</code></pre>
+        @end
+        @if way == "shell"
+            <pre><code>curl -fsSL https://raw.githubusercontent.com/AbsintheLab/pierrot/main/install.sh | sh</code></pre>
+        @end
+        @if way == "powershell"
+            <pre><code>irm https://raw.githubusercontent.com/AbsintheLab/pierrot/main/install.ps1 | iex</code></pre>
+        @end
+        @if way == "brew"
+            <pre><code>brew install AbsintheLab/tap/pierrot</code></pre>
+        @end
+        @if way == "scoop"
+            <pre><code>scoop bucket add absinthelab https://github.com/AbsintheLab/scoop-bucket
+scoop install pierrot</code></pre>
+        @end
+        @if way == "nix"
+            <pre><code>nix profile install github:AbsintheLab/pierrot</code></pre>
+        @end
+    </figure>
+    </div>
+
+    <div class="install-col">
+    <p class="install-step">Start a site</p>
+    <figure class="code">
+        <figcaption><span>terminal</span><button type="button" data-copy>Copy</button></figcaption>
+        <pre><code>pierrot init my-site
+cd my-site
+pierrot dev</code></pre>
+    </figure>
+    </div>
+</div>

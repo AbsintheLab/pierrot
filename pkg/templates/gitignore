@@ -1,0 +1,22 @@
+# Build output (rebuilt by every `pierrot build`)
+/build/
+
+# Secrets never go into git. Keep only .env.example, without real values.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+id_rsa*
+id_ed25519*
+secrets/
+
+# System and editor clutter
+node_modules/
+.DS_Store
+Thumbs.db
+*.swp
+*~

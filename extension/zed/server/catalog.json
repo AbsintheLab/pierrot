@@ -1,0 +1,204 @@
+{
+  "set": {
+    "Title": { "args": "string", "doc": "`<title>` da página." },
+    "Description": { "args": "string", "doc": "`<meta name=\"description\">`." },
+    "Charset": { "args": "string", "doc": "`<meta charset>`. Padrão `UTF-8`." },
+    "Icon": { "args": "string", "doc": "Ícone da aba, relativo ao arquivo que chama." },
+    "Robots": { "args": "string", "doc": "Copia o arquivo para `robots.txt` na raiz. Só no layout." },
+    "Llms": { "args": "string", "doc": "Copia o arquivo para `llms.txt` na raiz. Só no layout." },
+    "Sitemap": { "args": "string", "doc": "Publica um `sitemap.xml` próprio. Precisa de `prd.domain`. Só no layout." },
+    "I18N": { "args": "string", "doc": "Pasta com um `.json` por idioma. Cada idioma vira uma rota. Só no layout." },
+    "Default": { "args": "component", "doc": "Componente importado que atende a rota `/`. Só no layout." },
+    "Fallback": { "args": "component", "doc": "Componente servido como 404. Só no layout." }
+  },
+  "get": {
+    "Path": { "args": "number", "doc": "N-ésimo segmento da URL, a partir de 1. Fora do intervalo: `\"\"`." },
+    "Param": { "args": "string", "doc": "Valor do parâmetro da pasta `[nome]`." },
+    "Status": { "args": "", "doc": "Status HTTP como texto: `\"200\"` ou `\"404\"`." },
+    "Dotenv": { "args": "string", "doc": "Variável do `.env`, trocada no build. Só string literal. Fica pública." }
+  },
+  "client": {
+    "Redirect": { "args": "url", "doc": "Navega para a URL. Encadeie `.newTab()` para abrir em outra aba." }
+  },
+  "client.Redirect(*)": {
+    "newTab": { "args": "", "doc": "Abre a URL em outra aba (`noopener,noreferrer`)." }
+  },
+  "time": {
+    "Sleep": { "args": "number", "doc": "Espera `n` unidades. Escolha a unidade: `.sec()`, `.msec()` etc. Só dentro de função." }
+  },
+  "time.Sleep(*)": {
+    "msec": { "args": "", "doc": "Milissegundos." },
+    "sec": { "args": "", "doc": "Segundos." },
+    "min": { "args": "", "doc": "Minutos." },
+    "hr": { "args": "", "doc": "Horas." },
+    "day": { "args": "", "doc": "Dias." },
+    "week": { "args": "", "doc": "Semanas." },
+    "month": { "args": "", "doc": "Meses." },
+    "year": { "args": "", "doc": "Anos." }
+  },
+  "tauri": {
+    "Invoke": { "args": "string", "doc": "Chama um `#[tauri::command]` pelo nome. Prefira importar a função de `@tauri/arquivo.rs`." }
+  },
+  "directives": {
+    "for": { "doc": "`@for x in lista`, `@for i in 0...10` (inclusivo) ou `@for` com `@break`." },
+    "break": { "doc": "Primeira linha de um `@for` sem lista: encerra quando a condição é verdadeira." },
+    "if": { "doc": "Renderiza o bloco se a condição for verdadeira. Fecha com `@end`." },
+    "else": { "doc": "Ramo alternativo do `@if`. Não existe `@else if`." },
+    "end": { "doc": "Fecha um `@for` ou `@if`." },
+    "endif": { "doc": "Fecha um `@if` (equivale a `@end`)." }
+  },
+  "events": {
+    "click": "Clique: `@click={função}`.",
+    "dblclick": "Duplo clique.",
+    "input": "Digitação: `@input={função}`.",
+    "change": "Mudança de valor.",
+    "submit": "Envio de formulário.",
+    "keydown": "Tecla pressionada.",
+    "keyup": "Tecla solta.",
+    "keypress": "Tecla (caractere).",
+    "focus": "Recebe o foco.",
+    "blur": "Perde o foco.",
+    "mouseover": "Mouse entra em um elemento filho.",
+    "mouseout": "Mouse sai de um elemento filho.",
+    "mouseenter": "Mouse entra no elemento.",
+    "mouseleave": "Mouse sai do elemento.",
+    "scroll": "Rolagem."
+  },
+  "bind": "Liga um campo à variável nos dois sentidos: `@bind={variável}`. Só `<input>`, `<textarea>` e `<select>`.",
+  "globals": {
+    "set": "Metadados da página, resolvidos na compilação.",
+    "get": "Informações da requisição: `Path`, `Param`, `Status`, `Dotenv`.",
+    "client": "Navegação no navegador: `Redirect`.",
+    "time": "Espera assíncrona: `Sleep`.",
+    "tauri": "App desktop com Tauri: `Invoke`.",
+    "i18n": "Textos traduzidos: `${i18n.chave}`."
+  },
+  "testGlobals": {
+    "expect": "`expect()` testa a página; `expect(valor)` testa um valor.",
+    "click": "Clica num elemento: `click().OnClass(\"botao\")`.",
+    "writte": "Escreve num `<input>` ou `<textarea>`: `writte(\"texto\").OnName(\"x\")`.",
+    "press": "Aperta uma tecla no elemento focado: `press(\"Tab\")`.",
+    "hover": "Passa o mouse de verdade sobre um elemento (ativa `:hover`).",
+    "unhover": "Tira o mouse de cima da página.",
+    "focus": "Foca um elemento sem clicar.",
+    "unfocus": "Tira o foco do elemento focado.",
+    "time": "Espera assíncrona: `time.Sleep(n).unidade()`.",
+    "get": "Só `get.Env(\"NOME\")` existe em arquivos de teste."
+  },
+  "testTarget": {
+    "Goto": { "args": "path", "doc": "Navega para um caminho do site ou uma URL." },
+    "Resize": { "args": "width, height", "doc": "Muda o tamanho da página para testar `@media`." },
+    "file": { "args": "", "doc": "Caminho do arquivo testado." },
+    "kind": { "args": "", "doc": "`pierrot`, `html`, `css`, `script` ou `file`." },
+    "url": { "args": "", "doc": "URL em que o alvo foi aberto." }
+  },
+  "testGet": {
+    "Env": { "args": "string", "doc": "Variável de ambiente (ou do `dev.dotenv`) ao compilar o teste. Só string literal." }
+  },
+  "regexVar": {
+    "Gen": { "args": "", "doc": "Valor aleatório que casa com o regex." },
+    "Validate": { "args": "value", "doc": "`true` se o valor casa com o regex." }
+  },
+  "clickMembers": {
+    "Real": { "args": "", "doc": "Clique de mouse de verdade. Falha se o elemento está coberto." },
+    "ClickEnter": { "args": "n", "doc": "Aperta Enter `n` vezes." },
+    "ClickTab": { "args": "n", "doc": "Aperta Tab `n` vezes." },
+    "ClickEsc": { "args": "n", "doc": "Aperta Esc `n` vezes." },
+    "ClickSpace": { "args": "n", "doc": "Aperta Espaço `n` vezes." },
+    "ClickKey": { "args": "key, n", "doc": "Aperta uma tecla qualquer `n` vezes." }
+  },
+  "selectors": {
+    "OnClass": { "args": "string", "doc": "Elemento com essa(s) classe(s)." },
+    "OnId": { "args": "string", "doc": "Elemento com esse `id`." },
+    "OnTag": { "args": "string", "doc": "Elemento com essa tag." },
+    "OnName": { "args": "string", "doc": "Elemento com esse `name`." },
+    "OnPlaceholder": { "args": "string", "doc": "Elemento com esse `placeholder`." },
+    "OnText": { "args": "string", "doc": "O elemento mais interno que contém o texto." },
+    "OnSelector": { "args": "css", "doc": "Seletor CSS qualquer." }
+  },
+  "pageChecks": {
+    "toBeVisible": { "args": "", "doc": "O elemento existe e está visível." },
+    "toBeHidden": { "args": "", "doc": "Não existe ou não está visível." },
+    "toExist": { "args": "", "doc": "O elemento existe." },
+    "toNotExist": { "args": "", "doc": "O elemento não existe." },
+    "toHaveText": { "args": "text", "doc": "O texto é igual ao dado. Aceita RegExp." },
+    "toContainText": { "args": "text", "doc": "O texto contém o dado. Aceita RegExp." },
+    "toHaveValue": { "args": "value", "doc": "O `value` do campo é o dado." },
+    "toHaveAttribute": { "args": "name, value", "doc": "Tem o atributo (e o valor, se dado)." },
+    "toHaveCSS": { "args": "prop, value", "doc": "O estilo calculado é o dado." },
+    "toHaveCount": { "args": "n", "doc": "O seletor aparece `n` vezes." },
+    "toBeEnabled": { "args": "", "doc": "O campo está habilitado." },
+    "toBeDisabled": { "args": "", "doc": "O campo está desabilitado." },
+    "toBeFocused": { "args": "", "doc": "O elemento tem o foco." },
+    "toBeOnUrl": { "args": "url", "doc": "A página está nessa URL. Não usa `.On...`." },
+    "toHaveTitle": { "args": "title", "doc": "O `<title>` é o dado. Não usa `.On...`." },
+    "toHaveNoBrokenAssets": { "args": "", "doc": "Nenhum recurso da página deu erro HTTP. Não usa `.On...`." },
+    "toMatchScreenshot": { "args": "name", "doc": "Captura igual ao baseline em `__screenshots__/`. Opção: `{ maxDiffRatio }`." }
+  },
+  "valueMatchers": {
+    "toBe": { "args": "value", "doc": "`Object.is(valor, x)`." },
+    "toEqual": { "args": "value", "doc": "Igual por conteúdo (objetos, listas, datas)." },
+    "toBeTrue": { "args": "", "doc": "É exatamente `true`." },
+    "toBeFalse": { "args": "", "doc": "É exatamente `false`." },
+    "toBeTruthy": { "args": "", "doc": "É verdadeiro." },
+    "toBeFalsy": { "args": "", "doc": "É falso." },
+    "toBeNull": { "args": "", "doc": "É `null`." },
+    "toBeUndefined": { "args": "", "doc": "É `undefined`." },
+    "toBeDefined": { "args": "", "doc": "Não é `undefined`." },
+    "toBeGreaterThan": { "args": "value", "doc": "Maior que." },
+    "toBeLessThan": { "args": "value", "doc": "Menor que." },
+    "toBeGreaterThanOrEqual": { "args": "value", "doc": "Maior ou igual a." },
+    "toBeLessThanOrEqual": { "args": "value", "doc": "Menor ou igual a." },
+    "toHaveLength": { "args": "n", "doc": "`valor.length === n`." },
+    "toContain": { "args": "value", "doc": "Texto ou lista contém o item." },
+    "toBeInstanceOf": { "args": "class", "doc": "`valor instanceof C`." },
+    "toMatch": { "args": "regex", "doc": "Casa com um RegExp ou uma variável `regex`." },
+    "toThrow": { "args": "message", "doc": "A função lança erro: `expect(() => f()).toThrow(\"msg\")`." },
+    "not": { "args": "", "doc": "Inverte o próximo matcher." }
+  },
+  "settings": {
+    "root": {
+      "app": { "type": "object", "doc": "Nome, versão, licença e organização do projeto." },
+      "dev": { "type": "object", "doc": "Servidor de desenvolvimento." },
+      "prd": { "type": "object", "doc": "Build de produção." },
+      "lib": { "type": "list", "doc": "Libs npm instaladas pelo `pierrot get`. Não edite à mão." },
+      "tauri": { "type": "object", "doc": "App desktop com Tauri." }
+    },
+    "app": {
+      "name": { "type": "text", "default": "", "doc": "Nome do projeto." },
+      "version": { "type": "text", "default": "", "doc": "Versão do projeto." },
+      "license": { "type": "text", "default": "", "doc": "Licença." },
+      "organization": { "type": "object", "doc": "Organização: `name` e `email`." }
+    },
+    "dev": {
+      "entry": { "type": "text", "default": "./src/main.pierrot", "doc": "Arquivo de layout." },
+      "open": { "type": "boolean", "default": false, "doc": "Abre o navegador ao iniciar." },
+      "host": { "type": "text", "default": "localhost", "doc": "Endereço do servidor." },
+      "port": { "type": "text", "default": "3000", "doc": "Porta. Se ocupada, tenta as próximas 20." },
+      "strictPort": { "type": "boolean", "default": false, "doc": "Falha em vez de procurar outra porta." },
+      "dotenv": { "type": "text", "default": "", "doc": "Caminho do `.env` usado por `get.Dotenv`." },
+      "proxy": { "type": "object", "default": {}, "doc": "Prefixo para outro servidor, ex.: `{ \"/api\": \"http://localhost:8080\" }`." }
+    },
+    "prd": {
+      "build": { "type": "text", "default": "./build", "doc": "Pasta de saída. Precisa ficar dentro do projeto." },
+      "minify": { "type": "boolean", "default": false, "doc": "Minifica HTML, CSS e JS." },
+      "mangleNames": { "type": "boolean", "default": true, "doc": "Com `minify`, encurta classes e ids." },
+      "inlineLimit": { "type": "number", "default": 1024, "doc": "Bytes até os quais CSS/JS vão inline." },
+      "compress": { "type": "boolean", "default": false, "doc": "Gera `.gz` e `.br` de cada arquivo de texto." },
+      "selfHostFonts": { "type": "boolean", "default": true, "doc": "Hospeda as fontes do Google junto do site." },
+      "fontSubset": { "type": "values", "values": ["auto", "text", "latin"], "default": "auto", "doc": "Quais caracteres da fonte entram." },
+      "csp": { "type": "values", "values": ["meta", "headers"], "default": "meta", "doc": "Onde vai a Content-Security-Policy." },
+      "connectSrc": { "type": "list", "default": [], "doc": "Origens extras para `fetch`, XHR e SSE." },
+      "domain": { "type": "text", "default": "", "doc": "URL do site, só o domínio. Liga o sitemap." }
+    },
+    "tauri": {
+      "name": { "type": "text", "default": "", "doc": "Nome do app desktop." },
+      "identifier": { "type": "text", "default": "com.pierrot.<nome>", "doc": "Identificador reverso do app." },
+      "version": { "type": "text", "default": "", "doc": "Versão do app." },
+      "width": { "type": "number", "default": 0, "doc": "Largura da janela." },
+      "height": { "type": "number", "default": 0, "doc": "Altura da janela." },
+      "icon": { "type": "text", "default": "", "doc": "PNG quadrado com transparência." },
+      "dependencies": { "type": "object", "doc": "Crates extras: `\"0.12\"`, `\"0.12 +json\"` ou tabela TOML." }
+    }
+  }
+}

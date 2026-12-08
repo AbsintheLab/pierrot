@@ -1,0 +1,84 @@
+<script>
+    let query = "";
+    let entries: any[] = [];
+    let results: any[] = [];
+    let message = "Type to search the documentation.";
+
+    function dialog(): HTMLDialogElement {
+        return document.querySelector("dialog.search") as HTMLDialogElement;
+    }
+
+    async function openSearch(): Promise<void> {
+        dialog().showModal();
+        if (entries.length > 0) return;
+        const response = await fetch("/assets/search.json");
+        entries = await response.json();
+        runSearch();
+    }
+
+    function closeSearch(): void {
+        dialog().close();
+    }
+
+    // every word has to appear; a match in the heading ranks above one in the text
+    function score(entry: any, words: string[]): number {
+        let total = 0;
+        for (const word of words) {
+            if (entry.heading.toLowerCase().includes(word)) total += 3;
+            else if (entry.page.toLowerCase().includes(word)) total += 2;
+            else if (entry.text.toLowerCase().includes(word)) total += 1;
+            else return 0;
+        }
+        return total;
+    }
+
+    function runSearch(): void {
+        const words = query.toLowerCase().split(" ").filter((word) => word !== "");
+        if (words.length === 0) {
+            results = [];
+            message = "Type to search the documentation.";
+            return;
+        }
+        results = entries
+            .map((entry) => ({ entry, points: score(entry, words) }))
+            .filter((found) => found.points > 0)
+            .sort((a, b) => b.points - a.points)
+            .slice(0, 8)
+            .map((found) => found.entry);
+        message = results.length === 0 ? "No results." : "";
+    }
+
+    document.addEventListener("keydown", (event) => {
+        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+            event.preventDefault();
+            openSearch();
+        }
+    });
+</script>
+
+<button class="search-trigger" type="button" @click={openSearch}>
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2" />
+        <path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+    </svg>
+    <span>Search</span>
+    <kbd>Ctrl K</kbd>
+</button>
+
+<dialog class="search" aria-label="Search the documentation">
+    <div class="search-head">
+        <input @bind={query} @input={runSearch} placeholder="Search the docs" autocomplete="off">
+        <button class="search-close" type="button" @click={closeSearch}>Esc</button>
+    </div>
+    <p class="search-message">${message}</p>
+    <ul class="search-results">
+        @for result in results
+            <li>
+                <a href="${result.url}" @click={closeSearch}>
+                    <strong>${result.heading}</strong>
+                    <span>${result.page}</span>
+                </a>
+            </li>
+        @end
+    </ul>
+</dialog>

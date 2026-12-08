@@ -1,0 +1,102 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      # ubuntu-latest ships Google Chrome, so the browser tests run here too
+      - run: go test ./...
+
+  # Every push to main gets the next patch tag (v0.0.1 when there is none) and
+  # a release with one binary per platform plus checksums.txt, which is what
+  # install.sh and install.ps1 download. To move minor or major, push a tag
+  # like v0.2.0 by hand; the next push to main continues from v0.2.1.
+  release:
+    needs: test
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    # two pushes close together would both read the same last tag
+    concurrency:
+      group: release
+      cancel-in-progress: false
+    outputs:
+      tag: ${{ steps.tag.outputs.next }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+
+      - name: Next tag
+        id: tag
+        run: |
+          if [ -n "$(git tag --points-at HEAD 'v*')" ]; then
+            echo "HEAD is already tagged, nothing to release"
+            exit 0
+          fi
+          last=$(git tag --list 'v*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n1 || true)
+          if [ -z "$last" ]; then
+            next=v0.0.1
+          else
+            IFS=. read -r major minor patch <<< "${last#v}"
+            next="v$major.$minor.$((patch + 1))"
+          fi
+          echo "next=$next" >> "$GITHUB_OUTPUT"
+
+      - name: Build
+        if: steps.tag.outputs.next
+        env:
+          TAG: ${{ steps.tag.outputs.next }}
+        run: |
+          for target in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64 freebsd/amd64 freebsd/arm64; do
+            os=${target%/*}
+            arch=${target#*/}
+            ext=$(GOOS=$os go env GOEXE)
+            CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath \
+              -ldflags "-s -w -X main.version=${TAG#v}" \
+              -o "dist/pierrot-$os-$arch$ext" ./cmd/cli
+          done
+          cd dist && sha256sum pierrot-* > checksums.txt
+
+      - name: Release
+        if: steps.tag.outputs.next
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.next }}
+        run: gh release create "$TAG" dist/* --target "$GITHUB_SHA" --title "$TAG" --generate-notes
+
+  # Runs the install scripts against the release that was just published.
+  install:
+    needs: release
+    if: needs.release.outputs.tag
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - if: runner.os != 'Windows'
+        env:
+          TAG: ${{ needs.release.outputs.tag }}
+        run: |
+          PIERROT_INSTALL_DIR="$RUNNER_TEMP/bin" sh install.sh
+          "$RUNNER_TEMP/bin/pierrot" --version | grep -F "${TAG#v}"
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          ./install.ps1
+          & "$env:LOCALAPPDATA\pierrot\bin\pierrot.exe" --version

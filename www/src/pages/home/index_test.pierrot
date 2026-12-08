@@ -1,0 +1,12 @@
+<script>
+    function showsHowToInstall(target) {
+        target.Goto("/");
+        expect().toContainText("install.sh").OnClass("install-source");
+    }
+
+    function changesTheInstallMethod(target) {
+        target.Goto("/");
+        click().OnSelector(".tabs button:last-child");
+        expect().toContainText("make install-bin").OnClass("install-source");
+    }
+</script>
