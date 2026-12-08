@@ -10,6 +10,8 @@ import (
 	_ "github.com/AbsintheLab/pierrot/internal/tui/test"
 )
 
+var version = "0.0.1"
+
 func main() {
-	tui.Execute("0.0.1")
+	tui.Execute(version)
 }
