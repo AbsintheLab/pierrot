@@ -20,6 +20,35 @@ jobs:
       # ubuntu-latest ships Google Chrome, so the browser tests run here too
       - run: go test ./...
 
+  # Builds the site in www/ on every run. Pushes to main also deploy www/build
+  # to Vercel as a ready Build Output API folder, so Vercel never builds it
+  # itself (its build image has no Go). Needs the VERCEL_TOKEN, VERCEL_ORG_ID
+  # and VERCEL_PROJECT_ID secrets.
+  site:
+    needs: test
+    runs-on: ubuntu-latest
+    # a newer push cancels an older deploy instead of racing it
+    concurrency:
+      group: site-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - run: make site
+      - name: Deploy to Vercel
+        if: github.event_name == 'push'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          mkdir -p .vercel/output
+          cp -r www/build .vercel/output/static
+          echo '{"version":3}' > .vercel/output/config.json
+          npx --yes vercel@66.6.0 deploy --prebuilt --prod --token "$VERCEL_TOKEN"
+
   # Every push to main gets the next patch tag (v0.0.1 when there is none) and
   # a release with one binary per platform plus checksums.txt, which is what
   # install.sh and install.ps1 download. To move minor or major, push a tag

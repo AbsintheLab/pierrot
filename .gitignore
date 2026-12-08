@@ -3,3 +3,4 @@
 /www/build/
 node_modules/
 *.vsix
+/.vercel/
