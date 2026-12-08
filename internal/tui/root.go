@@ -102,7 +102,7 @@ const logo = `⠀⠀⢸⣦⡀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
 
 // latestURL is the latest version of Pierrot on the Go module proxy, which
 // writes every uppercase letter of a module path as "!" plus the lowercase one.
-var latestURL = "https://proxy.golang.org/github.com/!viito!jooj/pierrot/@latest"
+var latestURL = "https://proxy.golang.org/github.com/!absinthe!lab/pierrot/@latest"
 
 // info is what `pierrot` prints when it runs without a command: the Pierrot
 // image with the version, whether the Go proxy knows a newer one, and what
