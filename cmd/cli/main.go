@@ -1,17 +1,15 @@
 package main
 
 import (
-	"github.com/ViitoJooj/pierrot/internal/commands"
-	_ "github.com/ViitoJooj/pierrot/internal/commands/build"
-	_ "github.com/ViitoJooj/pierrot/internal/commands/check"
-	_ "github.com/ViitoJooj/pierrot/internal/commands/dev"
-	_ "github.com/ViitoJooj/pierrot/internal/commands/download"
-	_ "github.com/ViitoJooj/pierrot/internal/commands/get"
-	_ "github.com/ViitoJooj/pierrot/internal/commands/init"
-	_ "github.com/ViitoJooj/pierrot/internal/commands/tauri"
-	_ "github.com/ViitoJooj/pierrot/internal/commands/test"
+	"github.com/AbsintheLab/pierrot/internal/tui"
+	_ "github.com/AbsintheLab/pierrot/internal/tui/build"
+	_ "github.com/AbsintheLab/pierrot/internal/tui/cache"
+	_ "github.com/AbsintheLab/pierrot/internal/tui/dev"
+	_ "github.com/AbsintheLab/pierrot/internal/tui/download"
+	_ "github.com/AbsintheLab/pierrot/internal/tui/init"
+	_ "github.com/AbsintheLab/pierrot/internal/tui/test"
 )
 
 func main() {
-	commands.Execute()
+	tui.Execute("0.0.1")
 }
