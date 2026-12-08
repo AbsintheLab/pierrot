@@ -1,5 +1,5 @@
 /bin/
-/build/
+/dist/
+/www/build/
 node_modules/
 *.vsix
-meu-projeto/
