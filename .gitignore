@@ -1,6 +1,5 @@
 /bin/
 /dist/
-/www/build/
 node_modules/
 *.vsix
 /.vercel/

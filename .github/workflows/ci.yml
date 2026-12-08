@@ -20,14 +20,17 @@ jobs:
       # ubuntu-latest ships Google Chrome, so the browser tests run here too
       - run: go test ./...
 
-  # Builds the site in www/ on every run. Pushes to main also deploy www/build
-  # to Vercel as a ready Build Output API folder, so Vercel never builds it
-  # itself (its build image has no Go). Needs the VERCEL_TOKEN, VERCEL_ORG_ID
-  # and VERCEL_PROJECT_ID secrets.
+  # Builds the site in www/ on every run. On pushes to main, a www/build that
+  # changed is committed back to main, and Vercel deploys that commit through
+  # its Git integration: its build image has no Go, so it only serves the
+  # files. The commit uses the pusher's noreply address, and pushes made with
+  # GITHUB_TOKEN do not start another run.
   site:
     needs: test
     runs-on: ubuntu-latest
-    # a newer push cancels an older deploy instead of racing it
+    permissions:
+      contents: write
+    # a newer push cancels an older build instead of racing it to main
     concurrency:
       group: site-${{ github.ref }}
       cancel-in-progress: true
@@ -37,17 +40,20 @@ jobs:
         with:
           go-version-file: go.mod
       - run: make site
-      - name: Deploy to Vercel
+      - name: Commit www/build
         if: github.event_name == 'push'
         env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          ACTOR: ${{ github.actor }}
+          ACTOR_ID: ${{ github.actor_id }}
         run: |
-          mkdir -p .vercel/output
-          cp -r www/build .vercel/output/static
-          echo '{"version":3}' > .vercel/output/config.json
-          npx --yes vercel@66.6.0 deploy --prebuilt --prod --token "$VERCEL_TOKEN"
+          git add -A www/build
+          if git diff --cached --quiet; then
+            echo "www/build is already up to date"
+            exit 0
+          fi
+          git -c user.name="$ACTOR" -c user.email="$ACTOR_ID+$ACTOR@users.noreply.github.com" \
+            commit -m "chore(www): atualiza o build do site"
+          git push origin HEAD:main
 
   # Every push to main gets the next patch tag (v0.0.1 when there is none) and
   # a release with one binary per platform plus checksums.txt, which is what
