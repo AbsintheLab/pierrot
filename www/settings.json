@@ -5,6 +5,7 @@
     },
     "prd": {
         "build": "./build",
-        "minify": true
+        "minify": true,
+        "fontSubset": "latin"
     }
 }

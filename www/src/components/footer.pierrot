@@ -1,0 +1,11 @@
+<footer class="footer">
+    <div class="footer-inner">
+        <p>MIT License · © 2026-present, Pierrot contributors · Built with Pierrot</p>
+        <nav aria-label="Footer">
+            <a href="/docs">Docs</a>
+            <a href="/docs/contributing">Developer guide</a>
+            <a href="https://github.com/AbsintheLab/pierrot" target="_blank" rel="noopener noreferrer">GitHub</a>
+            <a href="/llms.txt">llms.txt</a>
+        </nav>
+    </div>
+</footer>

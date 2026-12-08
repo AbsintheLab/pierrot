@@ -1,27 +1,162 @@
 <script>
     import "./styles.css";
-    import { CodeBlock } from "../../components/codeblock.pierrot";
+    import { Install } from "../../components/install.pierrot";
+    import { Backdrop } from "../../components/ascii/backdrop.pierrot";
+    import { Tent } from "../../components/ascii/tent.pierrot";
+    import { Wordmark } from "../../components/ascii/wordmark.pierrot";
+    import { CurtainLeft } from "../../components/ascii/curtainleft.pierrot";
+    import { CurtainRight } from "../../components/ascii/curtainright.pierrot";
 
-    set.Title("Pierrot");
-    set.Description("Framework web escrito em Go: compila arquivos .pierrot em uma pasta estática mínima.");
-
-    const cmd = "pierrot init meu-site\ncd meu-site\npierrot dev";
+    set.Title("Pierrot - the web framework that ships almost nothing");
+    set.Description("Pierrot compiles .pierrot files into static sites: plain HTML and CSS, and JavaScript only where a page has state.");
 </script>
 
 <main class="home">
-    <p class="home-badge">${i18n.home.badge}</p>
-    <h1>Pierrot</h1>
-    <p class="home-tagline">${i18n.home.tagline}</p>
-    <div class="home-code">
-        <CodeBlock label="terminal" code={cmd} />
-    </div>
-    <p class="home-cta">
-        <a class="home-btn home-btn-main" href="/doc">${i18n.home.start}</a>
-        <a class="home-btn" href="https://github.com/ViitoJooj/pierrot" target="_blank" rel="noopener noreferrer">${i18n.home.github}</a>
-    </p>
-    <ul class="home-features">
-        <li><h2>${i18n.home.f1t}</h2><p>${i18n.home.f1d}</p></li>
-        <li><h2>${i18n.home.f2t}</h2><p>${i18n.home.f2d}</p></li>
-        <li><h2>${i18n.home.f3t}</h2><p>${i18n.home.f3d}</p></li>
-    </ul>
+    <section class="poster">
+        <Backdrop />
+        <div class="lights" aria-hidden="true"></div>
+        <div class="poster-stage">
+            <CurtainLeft />
+            <CurtainRight />
+            <span class="star s1" aria-hidden="true">✦</span>
+            <span class="star s2" aria-hidden="true">+</span>
+            <span class="star s3" aria-hidden="true">✧</span>
+            <span class="star s4" aria-hidden="true">*</span>
+            <span class="star s5" aria-hidden="true">✦</span>
+            <span class="star s6" aria-hidden="true">+</span>
+            <span class="star s7" aria-hidden="true">✧</span>
+            <span class="star s8" aria-hidden="true">*</span>
+
+            <div class="poster-body">
+                <Tent />
+                <h1 aria-label="Pierrot">
+                    <span class="sr">Pierrot</span>
+                    <Wordmark />
+                </h1>
+                <p class="ribbon"><span>The web framework that ships almost nothing</span></p>
+
+                <div class="admit">
+                    <Install />
+                </div>
+
+                <p class="poster-links">
+                    <a class="btn btn-gold" href="/docs/getting-started">Get started</a>
+                    <a class="btn btn-ghost" href="/docs/tutorial">Tutorial</a>
+                    <a class="btn btn-ghost" href="#program">What it does</a>
+                </p>
+            </div>
+        </div>
+        <div class="lights" aria-hidden="true"></div>
+    </section>
+
+    <section class="without" aria-label="What you do not need">
+        <ul class="wrap">
+            <li>No Node.js</li>
+            <li class="sep" aria-hidden="true">✦</li>
+            <li>No <code>node_modules</code></li>
+            <li class="sep" aria-hidden="true">✦</li>
+            <li>No bundler to configure</li>
+            <li class="sep" aria-hidden="true">✦</li>
+            <li>No runtime on pages without state</li>
+        </ul>
+    </section>
+
+    <section class="chores" id="program">
+        <div class="wrap">
+            <h2>The program for tonight</h2>
+            <p class="block-lead">The chores you would normally add one package at a time are part of the build.</p>
+
+            <div class="row">
+                <div>
+                    <h3>A security policy on every page</h3>
+                    <p>Each page gets a Content-Security-Policy that allows only what it uses. <code>onclick="..."</code> is a compile error.</p>
+                    <p><a href="/docs/settings">Policy settings</a></p>
+                </div>
+                <figure class="code"><figcaption><span>Content-Security-Policy of a page with a script</span><button type="button" data-copy>Copy</button></figcaption><pre><code>default-src 'none';
+base-uri 'none';
+script-src 'self';
+img-src data:</code></pre></figure>
+            </div>
+
+            <div class="row">
+                <div>
+                    <h3>Metadata, sitemap and llms.txt</h3>
+                    <p>Set the title and description in the script. The build writes the tags, <code>robots.txt</code>, <code>llms.txt</code> and a sitemap with one entry per page and language.</p>
+                    <p><a href="/docs/reference">set.* reference</a></p>
+                </div>
+                <figure class="code"><figcaption><span>main.pierrot</span><button type="button" data-copy>Copy</button></figcaption><pre><code><span class="t-pierrot">set.Title</span>(<span class="t-string">&quot;Handmade mugs&quot;</span>);
+<span class="t-pierrot">set.Description</span>(<span class="t-string">&quot;Ceramic mugs made in Curitiba&quot;</span>);
+<span class="t-pierrot">set.Robots</span>(<span class="t-string">&quot;./assets/robots.txt&quot;</span>);
+<span class="t-pierrot">set.Llms</span>(<span class="t-string">&quot;./assets/llms.txt&quot;</span>);</code></pre></figure>
+            </div>
+
+            <div class="row">
+                <div>
+                    <h3>A missing translation stops the build</h3>
+                    <p>Each JSON file is a language, and each route is built once for it. Visitors never see an untranslated key.</p>
+                    <p><a href="/docs/i18n">Translations guide</a></p>
+                </div>
+                <figure class="code"><figcaption><span>one folder per language</span><button type="button" data-copy>Copy</button></figcaption><pre><code>src/i18n/en.json       /en       /en/about
+src/i18n/pt-br.json    /pt-br    /pt-br/about</code></pre></figure>
+            </div>
+
+            <div class="row">
+                <div>
+                    <h3>Browser tests with nothing to set up</h3>
+                    <p><code>pierrot test</code> drives your pages in headless Chromium. This is the test file of the page you are reading.</p>
+                    <p><a href="/docs/testing">Testing guide</a></p>
+                </div>
+                <figure class="code"><figcaption><span>index_test.pierrot</span><button type="button" data-copy>Copy</button></figcaption><pre><code><span class="t-tag">&lt;script</span>&gt;
+    <span class="t-keyword">function</span> showsHowToInstall(target) {
+        target.Goto(<span class="t-string">&quot;/&quot;</span>);
+        expect().toContainText(<span class="t-string">&quot;install.sh&quot;</span>).OnClass(<span class="t-string">&quot;install-source&quot;</span>);
+    }
+
+    <span class="t-keyword">function</span> changesTheInstallMethod(target) {
+        target.Goto(<span class="t-string">&quot;/&quot;</span>);
+        click().OnSelector(<span class="t-string">&quot;.tabs button:last-child&quot;</span>);
+        expect().toContainText(<span class="t-string">&quot;make install-bin&quot;</span>).OnClass(<span class="t-string">&quot;install-source&quot;</span>);
+    }
+<span class="t-tag">&lt;/script</span>&gt;</code></pre></figure>
+            </div>
+
+            <div class="row">
+                <div>
+                    <h3>npm libraries, pinned by hash</h3>
+                    <p>Exact versions and SHA-512 hashes live in the settings file, so a clone builds the same files.</p>
+                    <p><a href="/docs/cli">pierrot download</a></p>
+                </div>
+                <figure class="code"><figcaption><span>settings.json</span><button type="button" data-copy>Copy</button></figcaption><pre><code><span class="t-string">&quot;lib&quot;</span>: [
+    <span class="t-string">&quot;chart.js&#64;4.5.0[sha512-...]&quot;</span>,
+    <span class="t-string">&quot;&#64;kurkle/color&#64;0.3.4[sha512-...] indirect&quot;</span>
+]</code></pre></figure>
+            </div>
+
+            <div class="row">
+                <div>
+                    <h3>Google Fonts, served by you</h3>
+                    <p>Fonts imported by your CSS are downloaded at build time, subset and served from your site, so visitors do not request them from Google.</p>
+                    <p><a href="/docs/settings">Font settings</a></p>
+                </div>
+                <figure class="code"><figcaption><span>styles.css</span><button type="button" data-copy>Copy</button></figcaption><pre><code><span class="t-comment">/* in your stylesheet */</span>
+<span class="t-keyword">&#64;import</span> url(<span class="t-string">'https:/&#47;fonts.googleapis.com/css2?family=JetBrains+Mono&amp;display=swap'</span>);
+
+<span class="t-comment">/* in the build */</span>
+<span class="t-keyword">&#64;font-face</span> {
+    font-family: <span class="t-string">'JetBrains Mono'</span>;
+    src: url(/assets/fonts/&lt;hash&gt;.woff2);
+}</code></pre></figure>
+            </div>
+        </div>
+    </section>
+
+    <section class="finale">
+        <div class="wrap">
+            <p class="finale-title">The show starts when you run <code>pierrot init</code></p>
+            <p class="poster-links">
+                <a class="btn btn-gold" href="/docs/getting-started">Get started</a>
+                <a class="btn btn-ghost" href="/docs/tutorial">Build a site in the tutorial</a>
+            </p>
+        </div>
+    </section>
 </main>

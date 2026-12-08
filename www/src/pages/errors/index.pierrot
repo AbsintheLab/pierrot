@@ -1,39 +1,17 @@
 <script>
     import "./styles.css";
+    import { Logo } from "../../components/logo.pierrot";
 
-    let status = get.Status();
-    let count: number = 30;
-    
-
-    function timeToHome(): void {
-        while (count > 0) {
-            time.Sleep(1).sec();
-            count--;
-        }
-        client.Redirect("/");
-        return;
-    }
-
-    function redirectToHome(): void {
-        client.Redirect("/");
-        return;
-    }
-
-    timeToHome();
-    set.Title("Pierrot - 404");
+    set.Title("Page not found - Pierrot");
 </script>
 
-<main>
-@if status == 404
-    <p class="error-code">- error / 404</p>
-
-    <h1>404</h1>
-    <h2>This route does not compile</h2>
-    <p class="error-message">
-        The page you are looking for does not exist, or has not been written yet.
-        Heading back home in <span class="count">${count}s</span>
+<main class="lost">
+    <Logo />
+    <p class="lost-code">404</p>
+    <h1>This route does not compile</h1>
+    <p>The page you are looking for does not exist, or has not been written yet.</p>
+    <p class="lost-actions">
+        <a class="btn btn-main" href="/">Back home</a>
+        <a class="btn" href="/docs">Read the docs</a>
     </p>
-
-    <button @click={redirectToHome}>back to home -></button>
-@endif
 </main>

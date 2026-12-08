@@ -1,0 +1,19 @@
+<script>
+    import { Logo } from "./logo.pierrot";
+    import { Search } from "./search.pierrot";
+</script>
+
+<header class="topbar">
+    <a class="brand" href="/">
+        <Logo />
+        <span>Pierrot</span>
+        <small>v0.0.1</small>
+    </a>
+    <nav class="topnav" aria-label="Main">
+        <a href="/docs">Docs</a>
+        <a class="topnav-wide" href="/docs/tutorial">Tutorial</a>
+        <a class="topnav-wide" href="/docs/reference">Reference</a>
+        <a class="topnav-wide" href="https://github.com/AbsintheLab/pierrot" target="_blank" rel="noopener noreferrer">GitHub</a>
+    </nav>
+    <Search />
+</header>

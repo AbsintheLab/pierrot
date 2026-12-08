@@ -2,35 +2,30 @@
     import "./styles.css";
     import { Home } from "./pages/home/index.pierrot";
     import { Errors } from "./pages/errors/index.pierrot";
-    import { ThemeToggle } from "./components/themetoggle.pierrot";
-    import { LangSwitch } from "./components/langswitch.pierrot";
+    import { Header } from "./components/header.pierrot";
+    import { Footer } from "./components/footer.pierrot";
 
     set.Title("Pierrot");
-    set.Description("Framework web escrito em Go: compila arquivos .pierrot em uma pasta estática mínima.");
+    set.Description("Pierrot compiles .pierrot files into plain HTML, CSS and only the JavaScript each page needs.");
     set.Charset("UTF-8");
+    set.Icon("./assets/logo.svg");
     set.Robots("./assets/robots.txt");
-    set.I18N("./i18n");
+    set.Llms("./assets/llms.txt");
     set.Default(Home);
     set.Fallback(Errors);
+
+    // one listener for every "copy" button, including the ones in generated pages
+    document.addEventListener("click", (event) => {
+        const button = (event.target as HTMLElement).closest("[data-copy]");
+        const code = button?.closest("figure")?.querySelector("code");
+        if (!button || !code) return;
+        navigator.clipboard.writeText(code.textContent ?? "").then(() => {
+            button.textContent = "Copied";
+            setTimeout(() => { button.textContent = "Copy"; }, 1500);
+        });
+    });
 </script>
 
-<div class="motley"></div>
-<header class="topbar">
-    <a class="brand" href="/">
-        <svg viewBox="0 0 32 32" aria-hidden="true">
-            <path d="M3 24 L8 6 L16 16 L24 6 L29 24 Z" fill="#D93B4E"/>
-            <path d="M16 16 L24 6 L29 24 L16 24 Z" fill="#2BA7A0"/>
-            <circle cx="8" cy="5" r="3" fill="#F2B632"/>
-            <circle cx="24" cy="5" r="3" fill="#F2B632"/>
-            <rect x="3" y="23" width="26" height="4" rx="2" fill="#F6F1E7"/>
-        </svg>
-        Pierrot
-    </a>
-    <nav class="topnav">
-        <a href="/doc">${i18n.nav.docs}</a>
-        <a href="https://github.com/ViitoJooj/pierrot" target="_blank" rel="noopener noreferrer">GitHub</a>
-        <LangSwitch />
-        <ThemeToggle />
-    </nav>
-</header>
+<Header />
 <Page />
+<Footer />
